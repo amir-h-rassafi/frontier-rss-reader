@@ -1,0 +1,87 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      skip_cws:
+        description: "Skip Chrome Web Store upload (build & verify only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Read version from manifest.json
+        id: meta
+        run: |
+          VERSION="$(python3 -c 'import json; print(json.load(open("manifest.json"))["version"])')"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "zip_path=dist/frontier-ai-feed-reader-v${VERSION}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Validate extension (and tag parity on tag push)
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            python3 scripts/validate.py --tag "${GITHUB_REF_NAME}"
+          else
+            python3 scripts/validate.py
+          fi
+
+      - name: Build extension ZIP
+        run: |
+          ./scripts/build-zip.sh
+          unzip -t "${{ steps.meta.outputs.zip_path }}"
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            "${{ steps.meta.outputs.zip_path }}" \
+            "frontier-ai.opml" \
+            --title "Frontier AI Feed Reader ${GITHUB_REF_NAME}" \
+            --generate-notes
+
+      - name: Upload & submit to Chrome Web Store
+        env:
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID || 'fahecahilojnminbenmjifpaopiofghk' }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          SKIP_CWS: ${{ inputs.skip_cws || false }}
+        run: |
+          if [[ "${SKIP_CWS}" == "true" ]]; then
+            echo "Skipping Chrome Web Store upload (skip_cws=true)." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [[ -z "${CHROME_CLIENT_ID}" || -z "${CHROME_CLIENT_SECRET}" || -z "${CHROME_REFRESH_TOKEN}" ]]; then
+            {
+              echo "### Chrome Web Store upload skipped"
+              echo "CWS API secrets (\`CHROME_CLIENT_ID\`, \`CHROME_CLIENT_SECRET\`, \`CHROME_REFRESH_TOKEN\`) are not configured yet."
+              echo "GitHub Release was still created cleanly — see \`RELEASING.md\` for one-time setup."
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          python3 scripts/cws-publish.py "${{ steps.meta.outputs.zip_path }}"

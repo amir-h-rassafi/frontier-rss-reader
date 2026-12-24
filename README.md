@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/amir-h-rassafi/frontier-rss-reader/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/amir-h-rassafi/frontier-rss-reader/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-4f46e5?style=flat-square&logo=googlechrome&logoColor=white">
   <img alt="Zero Dependencies" src="https://img.shields.io/badge/Dependencies-0-10b981?style=flat-square">
   <img alt="OPML Included" src="https://img.shields.io/badge/Export-OPML%202.0-7c3aed?style=flat-square">
@@ -67,6 +68,12 @@ Build a clean release archive containing only runtime extension files (`manifest
 ```
 
 The archive is written to `dist/frontier-ai-feed-reader-v1.0.0.zip`. Ready-to-paste Chrome Web Store metadata, permission justifications, and asset paths are in [`STORE_LISTING.md`](STORE_LISTING.md).
+
+## Automated Releases & Feed Monitoring
+
+- **Per-version releases:** Run `./scripts/release.sh 1.0.1` to bump `manifest.json`, validate, tag `v1.0.1`, create a GitHub Release with the `.zip` and OPML attached, and upload/submit to the Chrome Web Store via GitHub Actions. See [`RELEASING.md`](RELEASING.md) for one-time CWS API secret setup.
+- **CI validation:** Every push and PR to `main` validates `manifest.json`, feed URL parity, `host_permissions`, CSP safety, and ZIP integrity.
+- **Weekly feed health check:** Every Monday at 09:00 UTC, GitHub Actions tests all 10 RSS/Atom feeds and opens or updates a GitHub issue if any feed breaks.
 
 ## Regenerate Icons & Store Assets
 

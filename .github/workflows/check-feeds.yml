@@ -1,0 +1,44 @@
+name: Weekly Feed Health Check
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-feeds:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check all feeds in frontier-ai.opml
+        id: health
+        continue-on-error: true
+        run: python3 scripts/check-feeds.py --report feed-report.md
+
+      - name: Publish report to job summary
+        if: always()
+        run: cat feed-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update GitHub issue on failure
+        if: steps.health.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ISSUE_TITLE="Feed health check failed"
+          EXISTING="$(gh issue list --state open --search "in:title \"${ISSUE_TITLE}\"" --json number --jq '.[0].number // empty')"
+          if [[ -n "${EXISTING}" ]]; then
+            gh issue comment "${EXISTING}" --body-file feed-report.md
+          else
+            gh issue create --title "${ISSUE_TITLE}" --body-file feed-report.md
+          fi
