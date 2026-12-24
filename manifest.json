@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Frontier AI Feed Reader",
+  "version": "1.0.0",
+  "description": "Minimal, zero-dependency RSS & Atom reader for 10 frontier AI blogs and research labs.",
+  "author": "Amir H. Rassafi",
+  "homepage_url": "https://github.com/amir-h-rassafi/frontier-rss-reader",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://lilianweng.github.io/*",
+    "https://www.interconnects.ai/*",
+    "https://magazine.sebastianraschka.com/*",
+    "https://huyenchip.com/*",
+    "https://eugeneyan.com/*",
+    "https://simonwillison.net/*",
+    "https://bair.berkeley.edu/*",
+    "https://deepmind.google/*",
+    "https://huggingface.co/*",
+    "https://ai.stanford.edu/*"
+  ],
+  "action": {
+    "default_title": "Frontier AI Feed Reader",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  }
+}
