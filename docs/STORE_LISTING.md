@@ -25,33 +25,20 @@ Use the ready-to-copy fields below in the [Chrome Web Store Developer Console](h
 
 ### Detailed Description
 ```text
-Stay on top of frontier AI research and engineering — in one fast, distraction-free popup.
+Read the latest articles from 10 curated AI research labs and technical engineering blogs in one fast, distraction-free browser popup.
 
-Frontier AI Feed Reader is a minimal, zero-dependency Chrome extension (Manifest V3) that aggregates 10 leading AI research labs and technical blogs into a clean editorial reader with automatic light and dark themes.
+Frontier AI Feed Reader is a minimal, zero-dependency Chrome extension built with Manifest V3. Instead of checking multiple websites or signing up for a cloud aggregator, click the toolbar icon to browse recent posts sorted newest first.
 
-CURATED SOURCES
-• Lil'Log (Lilian Weng)
-• Interconnects (Nathan Lambert)
-• Ahead of AI (Sebastian Raschka)
-• Chip Huyen
-• Eugene Yan
-• Simon Willison
-• BAIR Blog (UC Berkeley)
-• Google DeepMind
-• Hugging Face Blog
-• Stanford AI Lab (SAIL)
+What it does:
+- Parses both RSS 2.0 and Atom feeds natively in your browser using DOMParser.
+- Fetches feeds concurrently with automatic timeouts so one slow or unreachable site never blocks the rest, showing a subtle inline notice if any feed fails to load.
+- Caches parsed entries locally in chrome.storage.local for 30 minutes so the popup opens immediately and keeps working offline, with a manual refresh button whenever you want fresh updates.
+- Lets you filter posts by source or search titles live using keyboard shortcuts ("/" to search, "Esc" to clear).
+- Adapts automatically to your system light or dark theme.
+- Opens articles cleanly in a new tab.
 
-FEATURES
-• Instant loading — caches parsed posts locally for 30 minutes with offline fallback
-• Manual refresh — one click to fetch the latest posts concurrently across all 10 feeds
-• Live title search — press "/" to jump into search and "Esc" to clear
-• Source filtering — color-coded badges let you scan or focus on any single blog
-• Resilient RSS 2.0 & Atom parser — built on native DOMParser and Promise.allSettled, with subtle inline warnings if any single feed is temporarily unavailable
-• Modern AI Editorial design — crisp typography, skeleton loaders, and automatic light/dark mode via prefers-color-scheme
-• OPML included — the open-source repository includes frontier-ai.opml for importing all 10 feeds into any RSS reader
-
-PRIVATE & ZERO-DEPENDENCY
-No accounts. No analytics. No remote code. No third-party servers. Requests go directly from your browser to the 10 public RSS/Atom feeds listed above, and cached entries stay strictly on your device.
+Privacy:
+No account, no analytics, no remote code, and no third-party backend servers. The extension connects directly to the 10 public RSS and Atom feeds configured in its manifest and stores cached entries strictly on your device. An OPML file is also included in the open-source repository if you want to import the same reading list into another reader.
 ```
 
 ---
