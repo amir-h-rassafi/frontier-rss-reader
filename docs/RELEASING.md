@@ -6,9 +6,9 @@ This repository uses **per-version Git tags** (`v1.0.1`, `v1.1.0`, …) to valid
 
 | Workflow | Trigger | What it does |
 | :--- | :--- | :--- |
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Every push / PR to `main` | Validates `manifest.json`, feed URL parity, `host_permissions`, CSP safety, and builds/verifies the `.zip` archive. Never publishes. |
-| [`.github/workflows/release.yml`](.github/workflows/release.yml) | Pushing a `v*` tag (or manual run) | Verifies tag matches `manifest.json` version, cuts a **GitHub Release** with the `.zip` and `frontier-ai.opml` attached, and uploads/submits to the Chrome Web Store (if API secrets are configured). |
-| [`.github/workflows/check-feeds.yml`](.github/workflows/check-feeds.yml) | Mondays 09:00 UTC (or manual run) | Fetches all 10 RSS/Atom feeds, parses XML, and opens or comments on a GitHub issue if any feed breaks. |
+| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Every push / PR to `main` | Validates `manifest.json`, feed URL parity, `host_permissions`, CSP safety, and builds/verifies the `.zip`. Never publishes. |
+| [`.github/workflows/release.yml`](../.github/workflows/release.yml) | Pushing a `v*` tag (or manual run) | Verifies tag matches `manifest.json` version, cuts a **GitHub Release** with the `.zip` and `frontier-ai.opml` attached, and uploads/submits to the Chrome Web Store (if API secrets are configured). |
+| [`.github/workflows/check-feeds.yml`](../.github/workflows/check-feeds.yml) | Mondays 09:00 UTC (or manual run) | Fetches all 10 RSS/Atom feeds, parses XML, and opens or comments on a GitHub issue if any feed breaks. |
 
 ---
 

@@ -79,7 +79,7 @@ jobs:
             {
               echo "### Chrome Web Store upload skipped"
               echo "CWS API secrets (\`CHROME_CLIENT_ID\`, \`CHROME_CLIENT_SECRET\`, \`CHROME_REFRESH_TOKEN\`) are not configured yet."
-              echo "GitHub Release was still created cleanly — see \`RELEASING.md\` for one-time setup."
+              echo "GitHub Release was still created cleanly — see \`docs/RELEASING.md\` for one-time setup."
             } | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi

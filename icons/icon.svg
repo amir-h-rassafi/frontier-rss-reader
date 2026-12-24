@@ -1,32 +1,63 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
   <defs>
     <linearGradient id="bg" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#4f46e5"/>
-      <stop offset="52%" stop-color="#6366f1"/>
+      <stop offset="0%" stop-color="#312e81"/>
+      <stop offset="32%" stop-color="#4f46e5"/>
+      <stop offset="72%" stop-color="#6d28d9"/>
       <stop offset="100%" stop-color="#7c3aed"/>
     </linearGradient>
-    <linearGradient id="sheen" x1="64" y1="16" x2="64" y2="68" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
+    <radialGradient id="topGlow" cx="30" cy="24" r="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a5b4fc" stop-opacity="0.52"/>
+      <stop offset="45%" stop-color="#6366f1" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#312e81" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bottomCyan" cx="98" cy="100" r="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sparkAura" cx="43" cy="84" r="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.55"/>
+      <stop offset="48%" stop-color="#c4b5fd" stop-opacity="0.18"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.5"/>
+      <stop offset="50%" stop-color="#c7d2fe" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.35"/>
     </linearGradient>
     <linearGradient id="arc" x1="36" y1="40" x2="90" y2="92" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#ffffff"/>
       <stop offset="100%" stop-color="#e0e7ff"/>
     </linearGradient>
+    <clipPath id="squircle">
+      <rect x="16" y="16" width="96" height="96" rx="24"/>
+    </clipPath>
+    <filter id="softShadow" filterUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#1e1b4b" flood-opacity="0.38"/>
+    </filter>
   </defs>
 
   <!-- 96x96 squircle centered on 128x128 canvas (16px transparent margin for CWS) -->
   <rect x="16" y="16" width="96" height="96" rx="24" fill="url(#bg)"/>
-  <rect x="16" y="16" width="96" height="96" rx="24" fill="url(#sheen)"/>
-  <rect x="16.75" y="16.75" width="94.5" height="94.5" rx="23.25" fill="none" stroke="#ffffff" stroke-opacity="0.26" stroke-width="1.5"/>
+  <g clip-path="url(#squircle)">
+    <rect x="16" y="16" width="96" height="96" fill="url(#topGlow)"/>
+    <rect x="16" y="16" width="96" height="96" fill="url(#bottomCyan)"/>
+    <!-- Faint orbital rings -->
+    <circle cx="43" cy="84" r="58" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1.2"/>
+    <circle cx="43" cy="84" r="76" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1.2"/>
+    <!-- Top specular glass arc -->
+    <ellipse cx="64" cy="14" rx="54" ry="20" fill="#ffffff" fill-opacity="0.1"/>
+  </g>
+  <rect x="16.75" y="16.75" width="94.5" height="94.5" rx="23.25" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
 
-  <!-- Subtle radial aura behind spark -->
-  <circle cx="43" cy="85" r="18" fill="#ffffff" fill-opacity="0.12"/>
+  <!-- Luminous spark aura -->
+  <circle cx="43" cy="84" r="22" fill="url(#sparkAura)"/>
 
-  <!-- RSS signal arcs -->
-  <path d="M40 64.5A23.5 23.5 0 0 1 63.5 88" fill="none" stroke="url(#arc)" stroke-width="7.5" stroke-linecap="round"/>
-  <path d="M40 44.5A43.5 43.5 0 0 1 83.5 88" fill="none" stroke="url(#arc)" stroke-width="7.5" stroke-linecap="round" stroke-opacity="0.96"/>
-
-  <!-- 4-point AI spark at origin -->
-  <path d="M43 72.5C44.5 79.4 47.6 82.5 54.5 84C47.6 85.5 44.5 88.6 43 95.5C41.5 88.6 38.4 85.5 31.5 84C38.4 82.5 41.5 79.4 43 72.5Z" fill="#ffffff"/>
+  <!-- RSS signal arcs with subtle depth shadow -->
+  <g filter="url(#softShadow)">
+    <path d="M40.5 64A24 24 0 0 1 64.5 88" fill="none" stroke="url(#arc)" stroke-width="7.5" stroke-linecap="round"/>
+    <path d="M40.5 44A44 44 0 0 1 84.5 88" fill="none" stroke="url(#arc)" stroke-width="7.5" stroke-linecap="round" stroke-opacity="0.96"/>
+    <!-- 4-point AI spark at origin -->
+    <path d="M43 72C44.6 79.1 47.9 82.4 55 84C47.9 85.6 44.6 88.9 43 96C41.4 88.9 38.1 85.6 31 84C38.1 82.4 41.4 79.1 43 72Z" fill="#ffffff"/>
+  </g>
 </svg>
