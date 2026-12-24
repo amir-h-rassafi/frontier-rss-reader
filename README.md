@@ -20,15 +20,21 @@ Keep up with the 10 highest-signal AI research labs and technical writers in **o
 
 ```mermaid
 flowchart LR
-    F["10 Frontier AI Feeds<br/>(RSS 2.0 &amp; Atom)"]
-    N["Concurrent Fetch<br/>(Promise.allSettled · 10s)"]
-    P["Native DOMParser<br/>&amp; URL Sanitizer"]
-    C["chrome.storage.local<br/>(30m TTL · Offline Fallback)"]
-    U["Editorial Popup UI<br/>(Search · Filter · Light/Dark)"]
+    F["10 Frontier AI Feeds (RSS 2.0 & Atom)"]
+    N["Concurrent Fetch (Promise.allSettled, 10s)"]
+    P["Native DOMParser & URL Sanitizer"]
+    C["chrome.storage.local (30m TTL, Offline Fallback)"]
+    U["Editorial Popup UI (Search, Filter, Light/Dark)"]
 
     F --> N --> P --> C --> U
-    N -. "per-feed error" .-> U
+    N -.->|per-feed error| U
 ```
+
+## Preview
+
+| Light & Dark Editorial Themes | Live Search & Feature Breakdown |
+| :---: | :---: |
+| <img src="store-assets/screenshot-1-showcase.png" alt="Light and dark theme showcase" width="100%"> | <img src="store-assets/screenshot-2-filtering.png" alt="Live search and feature breakdown" width="100%"> |
 
 ## Quick Install
 
@@ -44,6 +50,6 @@ flowchart LR
 | [`store-assets/`](store-assets/) | Screenshots, small/marquee promo tiles (`RGB`), and studio backdrop textures |
 | [`icons/`](icons/) | Master SVG mark and `16`–`128px` extension icons (`RGBA`) |
 | [`scripts/`](scripts/) | Validation, packaging, asset rendering, feed health check, and release automation |
-| [`.github/`](.github/) | CI validation, per-version release pipeline, and weekly feed monitor |
+| [`.github/workflows/`](.github/workflows/) | CI validation, per-version release pipeline, and weekly feed monitor |
 | [`frontier-ai.opml`](frontier-ai.opml) | OPML 2.0 export of all 10 feeds for any RSS reader |
 | [`PRIVACY.md`](PRIVACY.md) | Zero-data-collection privacy policy ([MIT License](LICENSE)) |
