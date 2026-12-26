@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frontier AI — New Tab</title>
+  <link rel="icon" type="image/png" href="icons/icon-32.png">
+  <link rel="stylesheet" href="newtab.css">
+  <script src="feeds.js" defer></script>
+  <script src="newtab.js" defer></script>
+</head>
+<body>
+  <div class="brand-bar" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 128 128" width="34" height="34">
+            <defs>
+              <linearGradient id="nt-bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#312e81"/>
+                <stop offset="38%" stop-color="#4f46e5"/>
+                <stop offset="100%" stop-color="#7c3aed"/>
+              </linearGradient>
+            </defs>
+            <rect x="0" y="0" width="128" height="128" rx="30" fill="url(#nt-bg)"/>
+            <path d="M32 62A34 34 0 0 1 66 96" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+            <path d="M32 34A62 62 0 0 1 94 96" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-opacity="0.92"/>
+            <path d="M36 74C38 83 42 87 51 89C42 91 38 95 36 104C34 95 30 91 21 89C30 87 34 83 36 74Z" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1 class="brand-title">Frontier AI</h1>
+          <p class="status-row">
+            <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+            <span id="status-text" class="status-text">Loading feeds…</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="clock-block" aria-live="off">
+          <span id="clock-time" class="clock-time"></span>
+          <span id="clock-date" class="clock-date"></span>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="Layout view">
+          <button id="view-latest-btn" class="seg-btn is-active" type="button" role="tab" aria-selected="true">Latest</button>
+          <button id="view-source-btn" class="seg-btn" type="button" role="tab" aria-selected="false">By Source</button>
+        </div>
+
+        <button
+          id="refresh-btn"
+          class="refresh-btn"
+          type="button"
+          aria-label="Refresh feeds"
+          title="Refresh feeds"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"
+            />
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell main">
+    <section class="toolbar" aria-label="Search and filter feeds">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <input
+          id="search-input"
+          class="search-input"
+          type="search"
+          placeholder="Search titles & summaries…"
+          aria-label="Search post titles and summaries"
+          autocomplete="off"
+        >
+        <kbd id="search-kbd" class="kbd-hint" aria-hidden="true">/</kbd>
+      </div>
+      <span id="count-text" class="count-text">0 posts</span>
+    </section>
+
+    <nav id="source-chips" class="source-chips" aria-label="Filter by source"></nav>
+
+    <div id="warning-banner" class="warning-banner" role="status" hidden></div>
+
+    <div id="skeleton-grid" class="card-grid" aria-hidden="true" hidden></div>
+
+    <section id="latest-grid" class="card-grid" aria-live="polite"></section>
+
+    <section id="source-groups" class="source-groups" aria-live="polite" hidden></section>
+
+    <div id="empty-state" class="empty-state" hidden></div>
+  </main>
+
+  <footer class="shell footer">
+    <span>10 curated AI research labs &amp; engineering blogs · cached locally for 30m</span>
+    <span>Zero dependencies · Zero tracking</span>
+  </footer>
+</body>
+</html>

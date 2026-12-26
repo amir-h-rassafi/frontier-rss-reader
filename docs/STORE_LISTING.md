@@ -3,7 +3,7 @@
 Use the ready-to-copy fields below in the [Chrome Web Store Developer Console](https://chrome.google.com/webstore/devconsole).
 
 ## Files to Upload
-- **Extension package (ZIP):** `dist/frontier-ai-feed-reader-v1.0.0.zip` (rebuild anytime with `./scripts/build-zip.sh`)
+- **Extension package (ZIP):** `dist/frontier-ai-feed-reader-v1.1.0.zip` (rebuild anytime with `./scripts/build-zip.sh`)
 - **Store icon (`128x128` PNG, RGBA):** `icons/icon-128.png`
 - **Screenshot 1 (`1280x800` PNG, RGB):** `store-assets/screenshot-1-showcase.png`
 - **Screenshot 2 (`1280x800` PNG, RGB):** `store-assets/screenshot-2-filtering.png`
@@ -15,8 +15,8 @@ Use the ready-to-copy fields below in the [Chrome Web Store Developer Console](h
 ## Store Listing Copy
 
 - **Title:** `Frontier AI Feed Reader`
-- **Summary (84 / 132 chars):**
-  `Minimal, zero-dependency RSS & Atom reader for 10 frontier AI blogs and research labs.`
+- **Summary (110 / 132 chars):**
+  `Zero-dependency RSS & Atom reader for 10 frontier AI blogs — New Tab dashboard, Side Panel, and toolbar popup.`
 - **Category:** `Productivity` (or `News & Weather`)
 - **Language:** `English`
 - **Homepage URL:** `https://github.com/amir-h-rassafi/frontier-rss-reader`
@@ -54,7 +54,17 @@ Fetches, parses, caches, and displays the latest blog posts from 10 curated publ
 
 - **`storage`**
   ```text
-  Used exclusively with chrome.storage.local to cache parsed RSS/Atom entries (titles, URLs, source labels, timestamps, and per-feed fetch errors) locally for 30 minutes so the popup opens immediately and preserves cached posts when offline.
+  Used exclusively with chrome.storage.local to cache parsed RSS/Atom entries (titles, URLs, plain-text excerpts, source labels, timestamps, and per-feed fetch errors) locally for 30 minutes so the New Tab dashboard, Side Panel, and popup open immediately and stay synced offline.
+  ```
+
+- **`sidePanel`**
+  ```text
+  Allows users to open the reader inside Chrome's native Side Panel alongside any active webpage when clicking the Side Panel button in the toolbar popup.
+  ```
+
+- **`chrome_url_overrides.newtab`**
+  ```text
+  Displays the full-page editorial feed dashboard (Latest card grid and By Source view) whenever the user opens a New Tab.
   ```
 
 - **`host_permissions` (10 specific feed domains)**

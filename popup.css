@@ -160,6 +160,13 @@ body {
   text-overflow: ellipsis;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .refresh-btn {
   display: inline-flex;
   align-items: center;
@@ -171,6 +178,7 @@ body {
   border-radius: 8px;
   background: var(--surface-subtle);
   color: var(--text-muted);
+  text-decoration: none;
   cursor: pointer;
   flex-shrink: 0;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;

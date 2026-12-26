@@ -13,9 +13,16 @@ rm -f "$OUT_ZIP"
   cd "$ROOT"
   zip -r "$OUT_ZIP" \
     manifest.json \
+    feeds.js \
     popup.html \
     popup.css \
     popup.js \
+    sidepanel.html \
+    sidepanel.css \
+    sidepanel.js \
+    newtab.html \
+    newtab.css \
+    newtab.js \
     icons/icon-16.png \
     icons/icon-32.png \
     icons/icon-48.png \

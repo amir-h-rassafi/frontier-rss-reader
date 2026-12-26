@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/amir-h-rassafi/frontier-rss-reader/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/amir-h-rassafi/frontier-rss-reader/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://chromewebstore.google.com/detail/fahecahilojnminbenmjifpaopiofghk"><img alt="Chrome Web Store" src="https://img.shields.io/badge/Chrome%20Web%20Store-Pending%20Review-4f46e5?style=flat-square&logo=googlechrome&logoColor=white"></a>
+  <a href="https://chromewebstore.google.com/detail/frontier-ai-feed-reader/fahecahilojnminbenmjifpaopiofghk"><img alt="Chrome Web Store" src="https://img.shields.io/badge/Chrome%20Web%20Store-Live-4f46e5?style=flat-square&logo=googlechrome&logoColor=white"></a>
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-6366f1?style=flat-square">
   <img alt="Zero Dependencies" src="https://img.shields.io/badge/Dependencies-0-10b981?style=flat-square">
   <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-334155?style=flat-square">
@@ -14,7 +14,7 @@
 
 ## Goal
 
-Keep up with the 10 highest-signal AI research labs and technical writers in **one click** — inside a fast, zero-dependency, private Chrome extension popup with zero accounts, zero tracking, and zero algorithmic noise.
+Keep up with the 10 highest-signal AI research labs and technical writers across a **New Tab dashboard**, **Chrome Side Panel**, and **toolbar popup** — zero dependencies, zero accounts, zero tracking, and zero algorithmic noise.
 
 ## Architecture
 
@@ -22,12 +22,17 @@ Keep up with the 10 highest-signal AI research labs and technical writers in **o
 flowchart LR
     F["10 Frontier AI Feeds (RSS 2.0 & Atom)"]
     N["Concurrent Fetch (Promise.allSettled, 10s)"]
-    P["Native DOMParser & URL Sanitizer"]
-    C["chrome.storage.local (30m TTL, Offline Fallback)"]
-    U["Editorial Popup UI (Search, Filter, Light/Dark)"]
+    P["Shared feeds.js (DOMParser & Sanitizer)"]
+    C["chrome.storage.local (30m TTL, Synced)"]
+    NT["New Tab Dashboard (Latest & By Source)"]
+    SP["Chrome Side Panel"]
+    PP["Toolbar Popup"]
 
-    F --> N --> P --> C --> U
-    N -.->|per-feed error| U
+    F --> N --> P --> C
+    C --> NT
+    C --> SP
+    C --> PP
+    N -.->|per-feed warning| NT
 ```
 
 ## Preview
@@ -40,7 +45,7 @@ flowchart LR
 
 1. Clone this repo: `git clone https://github.com/amir-h-rassafi/frontier-rss-reader.git`
 2. Open `chrome://extensions/`, enable **Developer mode**, and click **Load unpacked**.
-3. Select the `frontier-rss-reader` folder and pin the extension. *(Chrome Web Store listing: [fahecahilojnminbenmjifpaopiofghk](https://chromewebstore.google.com/detail/fahecahilojnminbenmjifpaopiofghk).)*
+3. Select the `frontier-rss-reader` folder and pin the extension. *(Live on the [Chrome Web Store](https://chromewebstore.google.com/detail/frontier-ai-feed-reader/fahecahilojnminbenmjifpaopiofghk).)*
 
 ## Explore the Repository
 

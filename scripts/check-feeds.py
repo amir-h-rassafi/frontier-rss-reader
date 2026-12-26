@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import sys
 import urllib.error
 import urllib.request
@@ -33,6 +34,9 @@ def check_feed(name: str, url: str) -> tuple[bool, int, str]:
         with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
             status = resp.status
             body = resp.read()
+            encoding = (resp.headers.get("Content-Encoding") or "").lower()
+            if encoding == "gzip" or body[:2] == b"\x1f\x8b":
+                body = gzip.decompress(body)
     except urllib.error.HTTPError as exc:
         return False, 0, f"HTTP {exc.code}: {exc.reason}"
     except Exception as exc:  # noqa: BLE001
