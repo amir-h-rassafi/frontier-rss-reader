@@ -16,7 +16,7 @@
     <div class="shell topbar-inner">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 128 128" width="34" height="34">
+          <svg viewBox="0 0 128 128" width="32" height="32">
             <defs>
               <linearGradient id="nt-bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stop-color="#312e81"/>
@@ -46,7 +46,7 @@
         </div>
 
         <div class="segmented" role="tablist" aria-label="Layout view">
-          <button id="view-latest-btn" class="seg-btn is-active" type="button" role="tab" aria-selected="true">Latest</button>
+          <button id="view-stream-btn" class="seg-btn is-active" type="button" role="tab" aria-selected="true">Stream</button>
           <button id="view-source-btn" class="seg-btn" type="button" role="tab" aria-selected="false">By Source</button>
         </div>
 
@@ -57,7 +57,7 @@
           aria-label="Refresh feeds"
           title="Refresh feeds"
         >
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
             <path
               fill="none"
               stroke="currentColor"
@@ -74,9 +74,32 @@
   </header>
 
   <main class="shell main">
-    <section class="toolbar" aria-label="Search and filter feeds">
+    <section id="trend-strip-section" class="trend-strip-section" aria-label="Trending across labs" hidden>
+      <div class="section-label-row">
+        <span class="section-kicker">
+          <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+            <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m22 7-8.5 8.5-5-5L2 17M16 7h6v6"/>
+          </svg>
+          Trending across 10 labs
+        </span>
+        <span class="section-sub">Local cross-blog topic correlation · click to filter</span>
+      </div>
+      <div id="trend-strip" class="trend-strip"></div>
+    </section>
+
+    <div id="warning-banner" class="warning-banner" role="status" hidden></div>
+
+    <section id="spotlight-section" class="spotlight-section" aria-label="Cross-source trending spotlight" hidden>
+      <div class="section-label-row">
+        <span class="section-kicker">Cross-source spotlight</span>
+        <span class="section-sub">3 distinct sources converging on today's top themes</span>
+      </div>
+      <div id="spotlight-grid" class="spotlight-grid"></div>
+    </section>
+
+    <section class="filter-bar" aria-label="Search and filter stream">
       <div class="search-wrap">
-        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
           <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
           <path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
@@ -84,22 +107,30 @@
           id="search-input"
           class="search-input"
           type="search"
-          placeholder="Search titles & summaries…"
-          aria-label="Search post titles and summaries"
+          placeholder="Search titles, summaries, or trends…"
+          aria-label="Search post titles, summaries, or trends"
           autocomplete="off"
         >
         <kbd id="search-kbd" class="kbd-hint" aria-hidden="true">/</kbd>
       </div>
+
+      <div class="select-wrap">
+        <select id="source-filter" class="source-filter" aria-label="Filter by source">
+          <option value="all">All sources (10)</option>
+        </select>
+        <svg class="select-chevron" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
       <span id="count-text" class="count-text">0 posts</span>
     </section>
 
-    <nav id="source-chips" class="source-chips" aria-label="Filter by source"></nav>
+    <div id="active-trend-bar" class="active-trend-bar" role="status" hidden></div>
 
-    <div id="warning-banner" class="warning-banner" role="status" hidden></div>
+    <div id="skeleton-list" class="skeleton-list" aria-hidden="true" hidden></div>
 
-    <div id="skeleton-grid" class="card-grid" aria-hidden="true" hidden></div>
-
-    <section id="latest-grid" class="card-grid" aria-live="polite"></section>
+    <section id="stream-list" class="stream-list" aria-live="polite"></section>
 
     <section id="source-groups" class="source-groups" aria-live="polite" hidden></section>
 
@@ -107,7 +138,7 @@
   </main>
 
   <footer class="shell footer">
-    <span>10 curated AI research labs &amp; engineering blogs · cached locally for 30m</span>
+    <span>10 curated AI research labs &amp; engineering blogs · 100% local trend detection · 30m cache</span>
     <span>Zero dependencies · Zero tracking</span>
   </footer>
 </body>

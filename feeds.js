@@ -5,6 +5,216 @@
   const CACHE_TTL_MS = 30 * 60 * 1000;
   const FETCH_TIMEOUT_MS = 10000;
   const MAX_EXCERPT_LENGTH = 155;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  const TREND_TOPICS = [
+    {
+      id: "agents",
+      label: "AI Agents",
+      pattern: /\b(agents?|agentic|tool[- ]use|tool calling|mcp|browser use|computer use|autonomous|multi-agent|harness(?:es)?|orchestrat(?:ion|e))\b/gi,
+    },
+    {
+      id: "reasoning",
+      label: "Reasoning & RL",
+      pattern: /\b(reasoning|reinforcement learning|rlhf|rlvr|grpo|ppo|chain[- ]of[- ]thought|cot|test[- ]time|reward hack|post[- ]training|thinking)\b/gi,
+    },
+    {
+      id: "safety",
+      label: "Safety & Guardrails",
+      pattern: /\b(safety|guardrails?|alignment|security|hallucinat\w*|jailbreak|prompt injection|red[- ]team|oversight|interpretability|mechanistic|risk|govern\w*)\b/gi,
+    },
+    {
+      id: "coding",
+      label: "AI Coding",
+      pattern: /\b(cod(?:ing|e)|claude code|cursor|copilot|swe[- ]bench|programming|software engineer\w*|datasette|sqlite|python|developer)\b/gi,
+    },
+    {
+      id: "evals",
+      label: "Evals & Benchmarks",
+      pattern: /\b(evals?|evaluations?|benchmarks?|leaderboard|grading|rubric|scoring|judge|ablation)\b/gi,
+    },
+    {
+      id: "inference",
+      label: "Inference & Speed",
+      pattern: /\b(inference|latency|quantiz\w*|speculative|drafters?|kernels?|flash[- ]?attention|kv[- ]?cache|gpu|tpu|throughput|distill\w*|faster|edge|on[- ]device)\b/gi,
+    },
+    {
+      id: "open-weights",
+      label: "Open Weights",
+      pattern: /\b(open[- ]weight\w*|open[- ]source|open science|llama|qwen|deepseek|mistral|gemma|hugging face|weights|apache|mit license)\b/gi,
+    },
+    {
+      id: "models",
+      label: "Frontier Models",
+      pattern: /\b(claude|opus|sonnet|gpt-?\d[\w.]*|gemini|o[134]-?mini|frontier models?|llms?|language models?|transformers?|scaling laws?|architecture)\b/gi,
+    },
+    {
+      id: "multimodal",
+      label: "Multimodal & Robotics",
+      pattern: /\b(multimodal|vision|video|audio|speech|voice|diffusion|robot\w*|embodied|world model|vla|image generation)\b/gi,
+    },
+    {
+      id: "systems",
+      label: "Data & Systems",
+      pattern: /\b(rag|retrieval|embeddings?|context|memory|caching|prompt caching|structured outputs?|fine[- ]tun\w*|pre[- ]train\w*|synthetic data|dataset|pipeline|telemetry|traces?)\b/gi,
+    },
+  ];
+
+  function countMatches(text, pattern) {
+    if (!text) {
+      return 0;
+    }
+    pattern.lastIndex = 0;
+    const matches = text.match(pattern);
+    return matches ? matches.length : 0;
+  }
+
+  function classifyPostTrends(item) {
+    const title = item && item.title ? item.title : "";
+    const excerpt = item && item.excerpt ? item.excerpt : "";
+    const scored = [];
+
+    for (const topic of TREND_TOPICS) {
+      const titleHits = countMatches(title, topic.pattern);
+      const excerptHits = countMatches(excerpt, topic.pattern);
+      const weight = titleHits * 3 + excerptHits;
+      if (weight > 0) {
+        scored.push({ id: topic.id, weight });
+      }
+    }
+
+    scored.sort((a, b) => b.weight - a.weight);
+    return scored.slice(0, 2).map((entry) => entry.id);
+  }
+
+  function analyzeTrends(items) {
+    const now = Date.now();
+    const t14 = now - 14 * DAY_MS;
+    const t30 = now - 30 * DAY_MS;
+    const t28 = now - 28 * DAY_MS;
+
+    const statsById = {};
+    for (const topic of TREND_TOPICS) {
+      statsById[topic.id] = {
+        id: topic.id,
+        label: topic.label,
+        totalCount: 0,
+        recent14d: 0,
+        recent30d: 0,
+        recentSourceSet: new Set(),
+        allSourceSet: new Set(),
+        buckets: [0, 0, 0, 0],
+        items: [],
+      };
+    }
+
+    for (const item of items) {
+      const topicIds = classifyPostTrends(item);
+      item.trends = topicIds;
+      const ts = item.timestamp || 0;
+
+      for (const tid of topicIds) {
+        const s = statsById[tid];
+        s.totalCount += 1;
+        s.allSourceSet.add(item.sourceId);
+        s.items.push(item);
+
+        if (ts >= t30) {
+          s.recent30d += 1;
+          s.recentSourceSet.add(item.sourceId);
+        }
+        if (ts >= t14) {
+          s.recent14d += 1;
+        }
+        if (ts >= t28) {
+          const ageDays = Math.max(0, Math.floor((now - ts) / DAY_MS));
+          const bucketIdx = Math.min(3, Math.max(0, 3 - Math.floor(ageDays / 7)));
+          s.buckets[bucketIdx] += 1;
+        }
+      }
+    }
+
+    const trends = Object.values(statsById)
+      .filter((s) => s.totalCount > 0)
+      .map((s) => {
+        const recentSources = Array.from(s.recentSourceSet);
+        const allSources = Array.from(s.allSourceSet);
+        const displaySources = recentSources.length > 0 ? recentSources : allSources;
+        const recentPair = s.buckets[2] + s.buckets[3];
+        const priorPair = s.buckets[0] + s.buckets[1];
+
+        let momentum = "Steady";
+        if (recentSources.length >= 3 || s.recent14d >= 5) {
+          momentum = "Hot";
+        } else if (recentPair > priorPair && recentPair >= 2) {
+          momentum = "Rising";
+        }
+
+        const score =
+          recentSources.length * 10 +
+          s.recent14d * 3 +
+          s.recent30d * 1.2 +
+          allSources.length * 0.5 +
+          s.totalCount * 0.1;
+
+        return {
+          id: s.id,
+          label: s.label,
+          totalCount: s.totalCount,
+          recent14d: s.recent14d,
+          recent30d: s.recent30d,
+          recentSources,
+          allSources,
+          displaySources,
+          buckets: s.buckets,
+          momentum,
+          score,
+          topItems: s.items,
+        };
+      })
+      .sort((a, b) => b.score - a.score);
+
+    const trendMap = {};
+    for (const t of trends) {
+      trendMap[t.id] = t;
+    }
+
+    // Pick 3 spotlight stories from 3 strictly distinct sources tied to top converging trends
+    const spotlight = [];
+    const usedLinks = new Set();
+    const usedSources = new Set();
+
+    for (const trend of trends) {
+      if (spotlight.length >= 3) {
+        break;
+      }
+      const pick = trend.topItems.find(
+        (it) => !usedLinks.has(it.link) && !usedSources.has(it.sourceId)
+      );
+      if (pick) {
+        usedLinks.add(pick.link);
+        usedSources.add(pick.sourceId);
+        spotlight.push({ item: pick, trend });
+      }
+    }
+
+    // Fallback fill if fewer than 3 trends had distinct sources
+    if (spotlight.length < 3) {
+      for (const it of items) {
+        if (spotlight.length >= 3) {
+          break;
+        }
+        if (!usedLinks.has(it.link) && !usedSources.has(it.sourceId)) {
+          usedLinks.add(it.link);
+          usedSources.add(it.sourceId);
+          const tid = it.trends && it.trends[0];
+          spotlight.push({ item: it, trend: tid ? trendMap[tid] : null });
+        }
+      }
+    }
+
+    return { trends, trendMap, spotlight };
+  }
 
   const FEEDS = [
     {
@@ -516,9 +726,12 @@
     CACHE_TTL_MS,
     FETCH_TIMEOUT_MS,
     FEEDS,
+    TREND_TOPICS,
     fetchFeed,
     fetchAllFeeds,
     parseFeedXml,
+    classifyPostTrends,
+    analyzeTrends,
     sanitizeHttpUrl,
     formatRelativeDate,
     formatStatusTimestamp,
