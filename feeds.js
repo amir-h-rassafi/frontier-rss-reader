@@ -5,9 +5,18 @@
   const CACHE_TTL_MS = 30 * 60 * 1000;
   const FETCH_TIMEOUT_MS = 10000;
   const MAX_EXCERPT_LENGTH = 155;
+  const MAX_ITEMS_PER_FEED = 60;
   const DAY_MS = 24 * 60 * 60 * 1000;
 
   const CATEGORIES = [
+    {
+      id: "releases",
+      label: "Major Releases & Labs",
+      shortLabel: "Releases",
+      description: "Model launches & updates across OpenAI, Google, Anthropic, Meta & NVIDIA",
+      specific: true,
+      pattern: /\b(introduc(?:ing|e)|announc(?:ing|e|ement)|launch(?:ing|ed|es)?|releas(?:ing|ed|es)|unveil(?:ing|ed)?|meet\s+(?:gemini|gpt|claude|llama|qwen|nemotron|muse|deepseek|gemma|openai)|what'?s\s+new|now\s+available|generally\s+available|new\s+(?:model|version|feature|generation|release|api)|major\s+(?:update|change|release)|year\s+in\s+review|gpt-?[456](?:\.\d)?|o[134](?:-mini|-pro)?|claude\s+(?:opus|sonnet|haiku|\d)|gemini\s+\d(?:\.\d)?|gemma\s+\d|embeddinggemma|llama\s+\d|nemotron\s+\d|deepseek-?[vr]\d|qwen\s*\d|rubin\s+platform|openai\s+voyager|gemini\s+robotics|gemini\s+titanium|genie\s+\d)\b/gi,
+    },
     {
       id: "harness",
       label: "Agent Harnesses",
@@ -339,6 +348,34 @@
       url: "https://ai.stanford.edu/blog/feed.xml",
       siteUrl: "https://ai.stanford.edu/blog/",
     },
+    {
+      id: "openai",
+      name: "OpenAI",
+      label: "OpenAI News",
+      url: "https://openai.com/news/rss.xml",
+      siteUrl: "https://openai.com/news/",
+    },
+    {
+      id: "google-ai",
+      name: "Google AI",
+      label: "Google AI Blog",
+      url: "https://blog.google/technology/ai/rss/",
+      siteUrl: "https://blog.google/technology/ai/",
+    },
+    {
+      id: "meta-ai",
+      name: "Meta Engineering",
+      label: "Meta Engineering (AI/ML)",
+      url: "https://engineering.fb.com/category/ml-applications/feed/",
+      siteUrl: "https://engineering.fb.com/category/ml-applications/",
+    },
+    {
+      id: "nvidia",
+      name: "NVIDIA Technical",
+      label: "NVIDIA Technical Blog",
+      url: "https://developer.nvidia.com/blog/feed/",
+      siteUrl: "https://developer.nvidia.com/blog/",
+    },
   ];
 
   function collapseWhitespace(value) {
@@ -551,14 +588,18 @@
     if (rssItems.length > 0) {
       return Array.from(rssItems)
         .map((node) => parseEntry(node, "rss", feed))
-        .filter(Boolean);
+        .filter(Boolean)
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, MAX_ITEMS_PER_FEED);
     }
 
     const atomEntries = doc.getElementsByTagName("entry");
     if (atomEntries.length > 0) {
       return Array.from(atomEntries)
         .map((node) => parseEntry(node, "atom", feed))
-        .filter(Boolean);
+        .filter(Boolean)
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, MAX_ITEMS_PER_FEED);
     }
 
     return [];

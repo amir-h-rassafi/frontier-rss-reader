@@ -1,6 +1,6 @@
 # Curated Frontier AI Feeds
 
-All 10 feeds are fetched concurrently via `Promise.allSettled` with 10-second `AbortController` timeouts, parsed with native `DOMParser` (supporting both RSS 2.0 `<item>` and Atom `<entry>`), sanitized strictly to `http:` / `https:` URLs, and cached in `chrome.storage.local` for 30 minutes.
+All 14 feeds are fetched concurrently via `Promise.allSettled` with 10-second `AbortController` timeouts, parsed with native `DOMParser` (supporting both RSS 2.0 `<item>` and Atom `<entry>`), capped at the newest 60 entries per feed, sanitized strictly to `http:` / `https:` URLs, and cached in `chrome.storage.local` for 30 minutes.
 
 | Source | Author / Lab | Feed URL | Format | Badge Dot |
 | :--- | :--- | :--- | :---: | :---: |
@@ -14,6 +14,12 @@ All 10 feeds are fetched concurrently via `Promise.allSettled` with 10-second `A
 | **Google DeepMind** | Google DeepMind | `https://deepmind.google/blog/rss.xml` | RSS 2.0 | Cyan |
 | **Hugging Face** | Hugging Face Blog | `https://huggingface.co/blog/feed.xml` | RSS 2.0 | Yellow |
 | **SAIL** | Stanford AI Lab | `https://ai.stanford.edu/blog/feed.xml` | RSS 2.0 | Red |
+| **OpenAI** | OpenAI News | `https://openai.com/news/rss.xml` | RSS 2.0 | Emerald |
+| **Google AI** | Google AI Blog | `https://blog.google/technology/ai/rss/` | RSS 2.0 | Blue |
+| **Meta Engineering** | Meta Engineering (AI/ML) | `https://engineering.fb.com/category/ml-applications/feed/` | RSS 2.0 | Cobalt |
+| **NVIDIA Technical** | NVIDIA Technical Blog | `https://developer.nvidia.com/blog/feed/` | RSS 2.0 | Lime |
+
+> **Note on Anthropic:** Anthropic does not currently publish an official RSS/Atom feed; Anthropic model launches and research updates are tracked through the independent AI blogs above (and highlighted under **Major Releases & Labs**).
 
 ## Curated Categories
 
@@ -21,6 +27,7 @@ Posts are organized 100% locally in [`../feeds.js`](../feeds.js) using title-wei
 
 | Category | Description |
 | :--- | :--- |
+| **Major Releases & Labs** | Model launches & updates across OpenAI, Google, Anthropic, Meta & NVIDIA |
 | **Agent Harnesses** | Agents, harnesses, tool use, MCP, coding agents & orchestration |
 | **Robotics** | Embodied AI, manipulation, VLA models, sim-to-real & world models |
 | **Self-Improvement & RL** | Self-improvement, RLHF/RLVR, reasoning, test-time scaling & reward learning |

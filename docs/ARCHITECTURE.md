@@ -1,16 +1,16 @@
 # Architecture
 
-Frontier AI Feed Reader is a **zero-dependency, client-side Chrome Extension (Manifest V3)** with no backend server, no background service worker, no content scripts, and no external network calls beyond the 10 curated RSS/Atom feeds.
+Frontier AI Feed Reader is a **zero-dependency, client-side Chrome Extension (Manifest V3)** with no backend server, no background service worker, no content scripts, and no external network calls beyond the 14 curated RSS/Atom feeds.
 
 ## Dataflow & Cross-Surface Sync
 
 ```mermaid
 flowchart LR
-    F["10 Public RSS 2.0 / Atom Feeds"]
+    F["14 Public RSS 2.0 / Atom Feeds"]
     N["Concurrent Fetch\nPromise.allSettled · 10s timeout"]
-    P["feeds.js\nDOMParser · Sanitizer · Excerpt"]
+    P["feeds.js\nDOMParser · Sanitizer · Excerpt (60/feed cap)"]
     C["chrome.storage.local\nfrontierAiFeedCache (30m TTL)"]
-    E["feeds.js\n8-Category & Trend Engine"]
+    E["feeds.js\n9-Category & Trend Engine"]
     NT["New Tab (newtab.html)\nStream · By Category · By Source"]
     SP["Side Panel (sidepanel.html)\nCategory Chips + Stream"]
     PP["Toolbar Popup (popup.html)\nCategory Chips + Launchers"]
@@ -31,8 +31,8 @@ Only these 15 runtime files are packaged by [`scripts/build-zip.sh`](../scripts/
 
 | File | Role |
 | :--- | :--- |
-| `manifest.json` | MV3 manifest (`storage`, `sidePanel`, 10 `host_permissions`, `newtab` override, `side_panel` path) |
-| `feeds.js` | Shared feed registry, RSS/Atom `DOMParser`, URL sanitizer, excerpt extractor, cache sync, 8-category classifier, and trend analyzer |
+| `manifest.json` | MV3 manifest (`storage`, `sidePanel`, 14 `host_permissions`, `newtab` override, `side_panel` path) |
+| `feeds.js` | Shared feed registry, RSS/Atom `DOMParser` (newest-first, `MAX_ITEMS_PER_FEED = 60`), URL sanitizer, excerpt extractor, cache sync, 9-category classifier, and trend analyzer |
 | `newtab.html`, `newtab.css`, `newtab.js` | Full-page dashboard with 3-column cross-source Spotlight, Topics & Cross-Lab Pulse strip, and `Stream`, `By Category`, and `By Source` views |
 | `sidepanel.html`, `sidepanel.css`, `sidepanel.js` | Persistent Chrome Side Panel reader with search, source dropdown, scrollable category chip bar, and compact stream with excerpts |
 | `popup.html`, `popup.css`, `popup.js` | Compact 420px toolbar popup with Side Panel & Full Page launchers, search, source dropdown, and scrollable category chip bar |
@@ -46,6 +46,7 @@ All classification and trend correlation run 100% locally on post titles and pla
 
 | Category | Role |
 | :--- | :--- |
+| **Major Releases & Labs** | Model launches & updates across OpenAI, Google, Anthropic, Meta & NVIDIA |
 | **Agent Harnesses** | Agents, harnesses, tool use, MCP, coding agents & orchestration |
 | **Robotics** | Embodied AI, manipulation, VLA models, sim-to-real & world models |
 | **Self-Improvement & RL** | Self-improvement, RLHF/RLVR, reasoning, test-time scaling & reward learning |

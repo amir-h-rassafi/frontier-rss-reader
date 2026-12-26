@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Frontier AI Feed Reader",
   "version": "1.1.3",
-  "description": "Zero-dependency RSS & Atom reader for 10 frontier AI blogs \u2014 New Tab dashboard, Side Panel, and toolbar popup.",
+  "description": "Zero-dependency RSS & Atom reader for 14 frontier AI blogs & labs — New Tab, Side Panel, and popup.",
   "author": "Amir H. Rassafi",
   "homepage_url": "https://github.com/amir-h-rassafi/frontier-rss-reader",
   "icons": {
@@ -25,7 +25,11 @@
     "https://bair.berkeley.edu/*",
     "https://deepmind.google/*",
     "https://huggingface.co/*",
-    "https://ai.stanford.edu/*"
+    "https://ai.stanford.edu/*",
+    "https://openai.com/*",
+    "https://blog.google/*",
+    "https://engineering.fb.com/*",
+    "https://developer.nvidia.com/*"
   ],
   "chrome_url_overrides": {
     "newtab": "newtab.html"

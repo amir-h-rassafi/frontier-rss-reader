@@ -516,6 +516,10 @@ body {
 .source-badge[data-source="deepmind"] { --dot-color: #129eaf; }
 .source-badge[data-source="huggingface"] { --dot-color: #d9822b; }
 .source-badge[data-source="sail"] { --dot-color: #c5221f; }
+.source-badge[data-source="openai"] { --dot-color: #10a37f; }
+.source-badge[data-source="google-ai"] { --dot-color: #1a73e8; }
+.source-badge[data-source="meta-ai"] { --dot-color: #0064e0; }
+.source-badge[data-source="nvidia"] { --dot-color: #76b900; }
 
 @media (prefers-color-scheme: dark) {
   .source-badge[data-source="lillog"] { --dot-color: #c58af9; }
@@ -528,6 +532,10 @@ body {
   .source-badge[data-source="deepmind"] { --dot-color: #78d9ec; }
   .source-badge[data-source="huggingface"] { --dot-color: #fcad70; }
   .source-badge[data-source="sail"] { --dot-color: #ee675c; }
+  .source-badge[data-source="openai"] { --dot-color: #6ee7b7; }
+  .source-badge[data-source="google-ai"] { --dot-color: #8ab4f8; }
+  .source-badge[data-source="meta-ai"] { --dot-color: #76b3fa; }
+  .source-badge[data-source="nvidia"] { --dot-color: #a3e635; }
 }
 
 .feed-date {

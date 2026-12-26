@@ -14,15 +14,15 @@
 
 ## Goal
 
-Keep up with the 10 highest-signal AI research labs and engineering blogs organized into **8 human-readable AI categories** (*Agent Harnesses, Robotics, Self-Improvement & RL, LLM Knowledge, Inference & Systems, Evals & Safety, Multimodal & Vision, Essays & Notes*) with local cross-lab trend correlation across a **New Tab dashboard (`Stream`, `By Category`, `By Source`)**, **Chrome Side Panel**, and **toolbar popup** — styled in Chrome Refresh 2023 / Material Design 3 with zero dependencies, zero accounts, and zero tracking.
+Keep up with **14** high-signal AI research labs and engineering blogs organized into **9 human-readable AI categories** (*Major Releases & Labs, Agent Harnesses, Robotics, Self-Improvement & RL, LLM Knowledge, Inference & Systems, Evals & Safety, Multimodal & Vision, Essays & Notes*) with local cross-lab trend correlation across a **New Tab dashboard (`Stream`, `By Category`, `By Source`)**, **Chrome Side Panel**, and **toolbar popup** — styled in Chrome Refresh 2023 / Material Design 3 with zero dependencies, zero accounts, and zero tracking.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    F["10 Frontier AI Feeds (RSS 2.0 & Atom)"]
+    F["14 Frontier AI Feeds (RSS 2.0 & Atom)"]
     N["Concurrent Fetch (Promise.allSettled, 10s)"]
-    P["Shared feeds.js (DOMParser, Sanitizer, 8-Category & Trend Engine)"]
+    P["Shared feeds.js (DOMParser, Sanitizer, 9-Category & Trend Engine)"]
     C["chrome.storage.local (30m TTL, onChanged Sync)"]
     NT["New Tab (Stream · By Category · By Source)"]
     SP["Chrome Side Panel (Category Chips + Stream)"]
@@ -59,5 +59,5 @@ For module breakdown, classifier weights, and storage schema, see [docs/ARCHITEC
 | [`icons/`](icons/) | Master SVG mark and `16`–`128px` extension icons (`RGBA`) |
 | [`scripts/`](scripts/) | Validation, packaging, asset rendering, feed health check, and release automation |
 | [`.github/workflows/`](.github/workflows/) | CI validation, per-version release pipeline, and weekly feed monitor |
-| [`frontier-ai.opml`](frontier-ai.opml) | OPML 2.0 export of all 10 feeds for any RSS reader |
+| [`frontier-ai.opml`](frontier-ai.opml) | OPML 2.0 export of all 14 feeds for any RSS reader |
 | [`PRIVACY.md`](PRIVACY.md) | Zero-data-collection privacy policy ([MIT License](LICENSE)) |

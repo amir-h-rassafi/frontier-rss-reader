@@ -8,7 +8,7 @@
 Frontier AI Feed Reader **does not collect, transmit, sell, or share any personal data, browsing history, analytics, telemetry, or user identifiers.** There is no backend server, no account system, and no third-party analytics or advertising SDK.
 
 ## Network Requests
-When you open the extension (or click **Refresh**) and the local cache is missing or older than 30 minutes, the extension makes direct HTTPS `GET` requests solely to the 10 public RSS/Atom feeds listed in `manifest.json`:
+When you open the extension (or click **Refresh**) and the local cache is missing or older than 30 minutes, the extension makes direct HTTPS `GET` requests solely to the 14 public RSS/Atom feeds listed in `manifest.json`:
 
 - `https://lilianweng.github.io/index.xml`
 - `https://www.interconnects.ai/feed`
@@ -20,6 +20,10 @@ When you open the extension (or click **Refresh**) and the local cache is missin
 - `https://deepmind.google/blog/rss.xml`
 - `https://huggingface.co/blog/feed.xml`
 - `https://ai.stanford.edu/blog/feed.xml`
+- `https://openai.com/news/rss.xml`
+- `https://blog.google/technology/ai/rss/`
+- `https://engineering.fb.com/category/ml-applications/feed/`
+- `https://developer.nvidia.com/blog/feed/`
 
 These requests are made directly from your browser to each publisher's server. Each publisher's own privacy policy applies to those standard HTTP requests.
 

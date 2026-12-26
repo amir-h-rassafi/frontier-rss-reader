@@ -1034,6 +1034,10 @@ body {
 [data-source="deepmind"] { --dot-color: #129eaf; }
 [data-source="huggingface"] { --dot-color: #d9822b; }
 [data-source="sail"] { --dot-color: #c5221f; }
+[data-source="openai"] { --dot-color: #10a37f; }
+[data-source="google-ai"] { --dot-color: #1a73e8; }
+[data-source="meta-ai"] { --dot-color: #0064e0; }
+[data-source="nvidia"] { --dot-color: #76b900; }
 
 @media (prefers-color-scheme: dark) {
   [data-source="lillog"] { --dot-color: #c58af9; }
@@ -1046,6 +1050,10 @@ body {
   [data-source="deepmind"] { --dot-color: #78d9ec; }
   [data-source="huggingface"] { --dot-color: #fcad70; }
   [data-source="sail"] { --dot-color: #ee675c; }
+  [data-source="openai"] { --dot-color: #6ee7b7; }
+  [data-source="google-ai"] { --dot-color: #8ab4f8; }
+  [data-source="meta-ai"] { --dot-color: #76b3fa; }
+  [data-source="nvidia"] { --dot-color: #a3e635; }
 }
 
 /* Skeletons */
