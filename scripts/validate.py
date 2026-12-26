@@ -128,11 +128,92 @@ def main() -> None:
         if re.search(r"\bon[a-z]+\s*=", content, flags=re.I):
             fail(f"Inline event handler attribute detected in {html_name}")
 
+    # 5. Validate documentation & architecture consistency
+    cat_block_match = re.search(r"const\s+CATEGORIES\s*=\s*\[(.*?)\n  \];", feeds_js, flags=re.S)
+    if not cat_block_match:
+        fail("Could not locate CATEGORIES array in feeds.js")
+    category_labels = re.findall(r'^\s+label:\s*"([^"]+)"', cat_block_match.group(1), flags=re.M)
+    if not category_labels:
+        fail("No category labels parsed from CATEGORIES in feeds.js")
+
+    readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
+    arch_text = (ROOT / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+    feeds_doc_text = (ROOT / "docs" / "FEEDS.md").read_text(encoding="utf-8")
+    privacy_text = (ROOT / "PRIVACY.md").read_text(encoding="utf-8")
+    scripts_readme_text = (ROOT / "scripts" / "README.md").read_text(encoding="utf-8")
+
+    for cat_label in category_labels:
+        if cat_label not in feeds_doc_text:
+            fail(f"Category {cat_label!r} missing from docs/FEEDS.md")
+        if cat_label not in arch_text:
+            fail(f"Category {cat_label!r} missing from docs/ARCHITECTURE.md")
+
+    for url in opml_urls:
+        if url not in feeds_doc_text:
+            fail(f"Feed URL {url!r} missing from docs/FEEDS.md")
+        if url not in privacy_text:
+            fail(f"Feed URL {url!r} missing from PRIVACY.md")
+
+    if "```mermaid" not in readme_text:
+        fail("README.md must include a Mermaid architecture diagram")
+    for token in ("New Tab", "Side Panel", "popup", "Stream", "By Category", "By Source", "docs/ARCHITECTURE.md", "DESIGN.md"):
+        if token not in readme_text:
+            fail(f"README.md is missing expected reference: {token!r}")
+
+    for runtime_file in ("manifest.json", *HTML_FILES, *JS_FILES):
+        if runtime_file not in arch_text:
+            fail(f"docs/ARCHITECTURE.md is missing runtime file reference: {runtime_file!r}")
+
+    build_zip_text = (ROOT / "scripts" / "build-zip.sh").read_text(encoding="utf-8")
+    zip_block_match = re.search(r'zip\s+-r\s+"\$OUT_ZIP"\s+\\\n(.*?)\s+-x\s+', build_zip_text, flags=re.S)
+    if not zip_block_match:
+        fail("Could not parse packaged runtime file list from scripts/build-zip.sh")
+    zip_files = [
+        line.strip().rstrip("\\").strip()
+        for line in zip_block_match.group(1).splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    bundle_count = len(zip_files)
+    for rel_zip in zip_files:
+        if not (ROOT / rel_zip).exists():
+            fail(f"Packaged file listed in scripts/build-zip.sh does not exist: {rel_zip}")
+    if f"{bundle_count} runtime files" not in scripts_readme_text:
+        fail(f"scripts/README.md must reference '{bundle_count} runtime files'")
+    if f"{bundle_count} runtime files" not in arch_text and f"({bundle_count} files)" not in arch_text:
+        fail(f"docs/ARCHITECTURE.md must reference '{bundle_count} runtime files' or '({bundle_count} files)'")
+
+    doc_paths = [
+        ROOT / "README.md",
+        ROOT / "DESIGN.md",
+        ROOT / "PRIVACY.md",
+        *sorted((ROOT / "docs").glob("*.md")),
+        ROOT / "scripts" / "README.md",
+        ROOT / "icons" / "README.md",
+        ROOT / "store-assets" / "README.md",
+        ROOT / ".github" / "workflows" / "README.md",
+    ]
+    link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+    for doc_path in doc_paths:
+        if not doc_path.exists():
+            fail(f"Expected doc file missing: {doc_path.relative_to(ROOT)}")
+        # Strip fenced code blocks before scanning links
+        stripped = re.sub(r"```.*?```", "", doc_path.read_text(encoding="utf-8"), flags=re.S)
+        for target in link_re.findall(stripped):
+            t = target.strip()
+            if not t or t.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            rel_target = t.split("#", 1)[0]
+            if not rel_target:
+                continue
+            resolved = (doc_path.parent / rel_target).resolve()
+            if not resolved.exists():
+                fail(f"Broken relative link in {doc_path.relative_to(ROOT)}: {target!r}")
+
     tag_note = f", matches tag {args.tag}" if args.tag else ""
     print(
         f"OK: validated v{version}{tag_note} "
-        f"({len(opml_urls)} feeds, {len(host_perms)} host_permissions, "
-        f"{len(HTML_FILES)} surfaces, {len(JS_FILES)} JS files, CSP clean)"
+        f"({len(opml_urls)} feeds, {len(category_labels)} categories, {len(host_perms)} host_permissions, "
+        f"{len(HTML_FILES)} surfaces, {len(JS_FILES)} JS files, {bundle_count} packaged files, CSP clean, docs consistent)"
     )
 
 

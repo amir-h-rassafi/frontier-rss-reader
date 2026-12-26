@@ -6,15 +6,15 @@
 
 <p align="center">
   <a href="https://github.com/amir-h-rassafi/frontier-rss-reader/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/amir-h-rassafi/frontier-rss-reader/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://chromewebstore.google.com/detail/frontier-ai-feed-reader/fahecahilojnminbenmjifpaopiofghk"><img alt="Chrome Web Store" src="https://img.shields.io/badge/Chrome%20Web%20Store-Live-4f46e5?style=flat-square&logo=googlechrome&logoColor=white"></a>
-  <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-6366f1?style=flat-square">
+  <a href="https://chromewebstore.google.com/detail/frontier-ai-feed-reader/fahecahilojnminbenmjifpaopiofghk"><img alt="Chrome Web Store" src="https://img.shields.io/badge/Chrome%20Web%20Store-Live-1a73e8?style=flat-square&logo=googlechrome&logoColor=white"></a>
+  <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-0b57d0?style=flat-square">
   <img alt="Zero Dependencies" src="https://img.shields.io/badge/Dependencies-0-10b981?style=flat-square">
   <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-334155?style=flat-square">
 </p>
 
 ## Goal
 
-Keep up with the 10 highest-signal AI research labs and technical writers across a **New Tab dashboard**, **Chrome Side Panel**, and **toolbar popup** — zero dependencies, zero accounts, zero tracking, and zero algorithmic noise.
+Keep up with the 10 highest-signal AI research labs and engineering blogs organized into **8 human-readable AI categories** (*Agent Harnesses, Robotics, Self-Improvement & RL, LLM Knowledge, Inference & Systems, Evals & Safety, Multimodal & Vision, Essays & Notes*) with local cross-lab trend correlation across a **New Tab dashboard (`Stream`, `By Category`, `By Source`)**, **Chrome Side Panel**, and **toolbar popup** — styled in Chrome Refresh 2023 / Material Design 3 with zero dependencies, zero accounts, and zero tracking.
 
 ## Architecture
 
@@ -22,11 +22,11 @@ Keep up with the 10 highest-signal AI research labs and technical writers across
 flowchart LR
     F["10 Frontier AI Feeds (RSS 2.0 & Atom)"]
     N["Concurrent Fetch (Promise.allSettled, 10s)"]
-    P["Shared feeds.js (DOMParser & Sanitizer)"]
-    C["chrome.storage.local (30m TTL, Synced)"]
-    NT["New Tab Dashboard (Latest & By Source)"]
-    SP["Chrome Side Panel"]
-    PP["Toolbar Popup"]
+    P["Shared feeds.js (DOMParser, Sanitizer, 8-Category & Trend Engine)"]
+    C["chrome.storage.local (30m TTL, onChanged Sync)"]
+    NT["New Tab (Stream · By Category · By Source)"]
+    SP["Chrome Side Panel (Category Chips + Stream)"]
+    PP["Toolbar Popup (Category Chips + Launchers)"]
 
     F --> N --> P --> C
     C --> NT
@@ -34,6 +34,8 @@ flowchart LR
     C --> PP
     N -.->|per-feed warning| NT
 ```
+
+For module breakdown, classifier weights, and storage schema, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Preview
 
@@ -51,7 +53,8 @@ flowchart LR
 
 | Directory / File | What's inside |
 | :--- | :--- |
-| [`docs/`](docs/) | Feed list & OPML guide, Chrome Web Store listing copy, and release guide |
+| [`docs/`](docs/) | Architecture, feed & category guide, Chrome Web Store listing copy, and release guide |
+| [`DESIGN.md`](DESIGN.md) | Chrome Refresh 2023 / Material Design 3 tokens and UI rules |
 | [`store-assets/`](store-assets/) | Screenshots, small/marquee promo tiles (`RGB`), and studio backdrop textures |
 | [`icons/`](icons/) | Master SVG mark and `16`–`128px` extension icons (`RGBA`) |
 | [`scripts/`](scripts/) | Validation, packaging, asset rendering, feed health check, and release automation |

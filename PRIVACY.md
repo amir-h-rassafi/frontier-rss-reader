@@ -1,6 +1,6 @@
 # Privacy Policy — Frontier AI Feed Reader
 
-**Last updated:** December 24, 2026
+**Last updated:** December 26, 2026
 
 **Frontier AI Feed Reader** is designed to be private by default.
 
@@ -24,7 +24,7 @@ When you open the extension (or click **Refresh**) and the local cache is missin
 These requests are made directly from your browser to each publisher's server. Each publisher's own privacy policy applies to those standard HTTP requests.
 
 ## Local Storage
-The extension uses Chrome's `chrome.storage.local` API solely to cache parsed feed entries (post titles, links, source labels, publication timestamps, and per-feed error messages) and the last refresh timestamp on your device for 30 minutes so the popup opens instantaneously and still works offline. No data is synced via `chrome.storage.sync` or sent anywhere else.
+The extension uses Chrome's `chrome.storage.local` API solely to cache parsed feed entries (post titles, links, plain-text excerpts, source labels, publication timestamps, and per-feed error messages) and the last refresh timestamp on your device for 30 minutes so the New Tab dashboard, Side Panel, and toolbar popup open instantaneously, stay synchronized, and work offline. All category and trend classification runs purely on-device over those cached entries. The New Tab page also stores your selected layout view (`stream`, `category`, or `source`) in `localStorage`. No data is synced via `chrome.storage.sync` or sent anywhere else.
 
 ## Remote Code
 The extension executes **zero remote code**. All HTML, CSS, JavaScript, and icon assets are bundled directly inside the extension package.

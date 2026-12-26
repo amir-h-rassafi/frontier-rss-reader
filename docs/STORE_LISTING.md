@@ -3,7 +3,7 @@
 Use the ready-to-copy fields below in the [Chrome Web Store Developer Console](https://chrome.google.com/webstore/devconsole).
 
 ## Files to Upload
-- **Extension package (ZIP):** `dist/frontier-ai-feed-reader-v1.1.0.zip` (rebuild anytime with `./scripts/build-zip.sh`)
+- **Extension package (ZIP):** `dist/frontier-ai-feed-reader-v<version>.zip` (currently `v1.1.3`; rebuild anytime with `./scripts/build-zip.sh`)
 - **Store icon (`128x128` PNG, RGBA):** `icons/icon-128.png`
 - **Screenshot 1 (`1280x800` PNG, RGB):** `store-assets/screenshot-1-showcase.png`
 - **Screenshot 2 (`1280x800` PNG, RGB):** `store-assets/screenshot-2-filtering.png`
@@ -25,16 +25,17 @@ Use the ready-to-copy fields below in the [Chrome Web Store Developer Console](h
 
 ### Detailed Description
 ```text
-Read the latest articles from 10 curated AI research labs and technical engineering blogs in one fast, distraction-free browser popup.
+Read the latest articles from 10 curated AI research labs and technical engineering blogs across a clean New Tab dashboard, Chrome Side Panel, and toolbar popup.
 
-Frontier AI Feed Reader is a minimal, zero-dependency Chrome extension built with Manifest V3. Instead of checking multiple websites or signing up for a cloud aggregator, click the toolbar icon to browse recent posts sorted newest first.
+Frontier AI Feed Reader is a minimal, zero-dependency Chrome extension built with Manifest V3 and styled to match Chrome Refresh 2023 / Material Design 3 in both light and dark modes. Instead of checking multiple websites or signing up for a cloud aggregator, open a new tab, pin the Side Panel, or click the toolbar icon to browse recent posts sorted newest first.
 
 What it does:
+- Organizes posts into 8 clear, human-readable AI categories (Agent Harnesses, Robotics, Self-Improvement & RL, LLM Knowledge, Inference & Systems, Evals & Safety, Multimodal & Vision, and Essays & Notes) entirely on your device.
+- Offers three New Tab layouts — Stream (chronological with 2-line readable summaries), By Category (2-column hairline desk grid), and By Source — plus a 3-story cross-source Spotlight and 4-week sparklines.
+- Includes compact category filter chip bars and source dropdowns in both the Chrome Side Panel and toolbar popup, with live keyboard search ("/" to search, "Esc" to clear).
 - Parses both RSS 2.0 and Atom feeds natively in your browser using DOMParser.
 - Fetches feeds concurrently with automatic timeouts so one slow or unreachable site never blocks the rest, showing a subtle inline notice if any feed fails to load.
-- Caches parsed entries locally in chrome.storage.local for 30 minutes so the popup opens immediately and keeps working offline, with a manual refresh button whenever you want fresh updates.
-- Lets you filter posts by source or search titles live using keyboard shortcuts ("/" to search, "Esc" to clear).
-- Adapts automatically to your system light or dark theme.
+- Caches parsed entries locally in chrome.storage.local for 30 minutes and keeps all three views synchronized via onChanged, with a manual refresh button whenever you want fresh updates.
 - Opens articles cleanly in a new tab.
 
 Privacy:
@@ -47,7 +48,7 @@ No account, no analytics, no remote code, and no third-party backend servers. Th
 
 ### Single Purpose Description
 ```text
-Fetches, parses, caches, and displays the latest blog posts from 10 curated public AI research and engineering RSS/Atom feeds inside a single browser toolbar popup.
+Fetches, parses, categorizes, caches, and displays the latest blog posts from 10 curated public AI research and engineering RSS/Atom feeds locally inside the New Tab dashboard, Chrome Side Panel, and toolbar popup.
 ```
 
 ### Permission Justifications
@@ -64,12 +65,12 @@ Fetches, parses, caches, and displays the latest blog posts from 10 curated publ
 
 - **`chrome_url_overrides.newtab`**
   ```text
-  Displays the full-page editorial feed dashboard (Latest card grid and By Source view) whenever the user opens a New Tab.
+  Displays the full-page editorial feed dashboard (Stream, By Category, and By Source views with local topic correlation) whenever the user opens a New Tab.
   ```
 
 - **`host_permissions` (10 specific feed domains)**
   ```text
-  Grants direct read-only fetch access solely to the 10 public RSS/Atom feed origins displayed in the popup: lilianweng.github.io, www.interconnects.ai, magazine.sebastianraschka.com, huyenchip.com, eugeneyan.com, simonwillison.net, bair.berkeley.edu, deepmind.google, huggingface.co, and ai.stanford.edu. No content scripts are injected into any web page.
+  Grants direct read-only fetch access solely to the 10 public RSS/Atom feed origins displayed across the New Tab dashboard, Side Panel, and toolbar popup: lilianweng.github.io, www.interconnects.ai, magazine.sebastianraschka.com, huyenchip.com, eugeneyan.com, simonwillison.net, bair.berkeley.edu, deepmind.google, huggingface.co, and ai.stanford.edu. No content scripts are injected into any web page.
   ```
 
 ### Remote Code Declaration

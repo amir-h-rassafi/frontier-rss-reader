@@ -21,7 +21,7 @@ Single calibrated accent (**Google Blue**) across both light and dark modes, pai
 | Text Primary | Google Ink | `#1f1f1f` | Headlines, titles, active labels |
 | Text Secondary | Muted Slate Grey | `#5f6368` | Summaries, secondary icons, dates |
 | Text Tertiary | Quiet Chrome Grey | `#747775` | Captions, footer notes, keyboard hints |
-| Primary Accent | Google Blue 600 | `#0b57d0` | Active tabs, focus rings, hovered headlines, active trends |
+| Primary Accent | Google Blue 600 | `#0b57d0` | Active tabs, focus rings, hovered headlines, active categories & trends |
 | Accent Container | Tonal Blue Wash | `#d3e3fd` | Selected pills, active segmented button, subtle callouts |
 | On Accent Container | Deep Ink Blue | `#041e49` | Text inside tonal blue pills |
 
@@ -37,9 +37,9 @@ Single calibrated accent (**Google Blue**) across both light and dark modes, pai
 | Text Primary | Chrome Light Ink | `#e3e3e3` | Headlines, titles, primary controls |
 | Text Secondary | Chrome Silver | `#9aa0a6` | Summaries, dates, secondary icons |
 | Text Tertiary | Dim Ash | `#80868b` | Footer captions, keyboard hints |
-| Primary Accent | M3 Dark Sky Blue | `#a8c7fa` | Active tabs, focus rings, hovered headlines, active trends |
+| Primary Accent | M3 Dark Sky Blue | `#a8c7fa` | Active tabs, focus rings, hovered headlines, active categories & trends |
 | Accent Container | Muted Blue Tint | `rgba(168, 199, 250, 0.14)` | Selected pills, active segmented controls |
-| On Primary | Deep Chrome Navy | `#062e6f` | Text on solid `#a8c7fa` active trend pills |
+| On Primary | Deep Chrome Navy | `#062e6f` | Text on solid `#a8c7fa` active category/trend pills |
 
 ### Semantic Status & Muted Source Dots
 - Live status dot: `#1e8e3e` (light) / `#81c995` (dark).
@@ -54,6 +54,8 @@ Single calibrated accent (**Google Blue**) across both light and dark modes, pai
 ## 4. Component & Geometry Rules
 - **Search bar:** Full pill (`border-radius: 999px`) matching Chrome's omnibox aesthetic.
 - **Buttons & chips:** Soft rounded pills (`999px`) and subtle `8px` icon buttons with flat hover fills — no floating drop shadows.
+- **Category & Trend Pulse rail:** Unified `All` + 8 curated category pills with inline 4-week SVG sparklines and post counts on New Tab (`newtab.html`), paired with horizontally scrollable compact chip bars (`.category-bar`, `.cat-chip`, `.cat-tag`) on Side Panel and Popup.
+- **Editorial grids & readability:** `By Category` uses a 2-column hairline desk grid grouped by primary category (single column when focused); `Stream` summaries allow 2 readable lines (`-webkit-line-clamp: 2`).
 - **Dividers:** Refined `1px` hairlines only (never harsh `2px` high-contrast horizontal rules).
 
 ## 5. Anti-Patterns (Banned per `taste-design`)
