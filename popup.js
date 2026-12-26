@@ -9,8 +9,10 @@
     failedFeeds: [],
     lastUpdated: 0,
     selectedSource: "all",
+    selectedCategory: "all",
     searchQuery: "",
     isLoading: false,
+    analysis: { categories: [], trends: [], categoryMap: {}, trendMap: {}, spotlight: [] },
   };
 
   let dom = {};
@@ -84,14 +86,80 @@
     dom.warningBanner.hidden = false;
   }
 
+  function selectCategory(categoryId) {
+    if (categoryId === "all") {
+      state.selectedCategory = "all";
+    } else {
+      state.selectedCategory = state.selectedCategory === categoryId ? "all" : categoryId;
+    }
+    renderCategoryBar();
+    renderList();
+  }
+
+  function renderCategoryBar() {
+    const categories = state.analysis.categories || [];
+    dom.categoryBar.textContent = "";
+
+    if (categories.length === 0) {
+      dom.categoryBar.hidden = true;
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+
+    const allBtn = document.createElement("button");
+    allBtn.type = "button";
+    allBtn.className = `cat-chip${state.selectedCategory === "all" ? " is-active" : ""}`;
+    allBtn.setAttribute("aria-pressed", String(state.selectedCategory === "all"));
+    allBtn.textContent = "All";
+    allBtn.addEventListener("click", () => selectCategory("all"));
+    fragment.appendChild(allBtn);
+
+    for (const cat of categories) {
+      const isActive = state.selectedCategory === cat.id;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `cat-chip${isActive ? " is-active" : ""}`;
+      btn.setAttribute("aria-pressed", String(isActive));
+      btn.title = cat.description || cat.label;
+
+      const label = document.createElement("span");
+      label.textContent = cat.shortLabel || cat.label;
+      btn.appendChild(label);
+
+      const count = document.createElement("span");
+      count.className = "cat-chip-count";
+      count.textContent = `${cat.totalCount}`;
+      btn.appendChild(count);
+
+      btn.addEventListener("click", () => selectCategory(cat.id));
+      fragment.appendChild(btn);
+    }
+
+    dom.categoryBar.appendChild(fragment);
+    dom.categoryBar.hidden = false;
+  }
+
   function getFilteredItems() {
     const query = state.searchQuery.trim().toLowerCase();
     return state.items.filter((item) => {
       if (state.selectedSource !== "all" && item.sourceId !== state.selectedSource) {
         return false;
       }
-      if (query && !item.title.toLowerCase().includes(query)) {
-        return false;
+      if (state.selectedCategory !== "all") {
+        const cats = item.categories || [];
+        if (!cats.includes(state.selectedCategory)) {
+          return false;
+        }
+      }
+      if (query) {
+        const catLabels = (item.categories || [])
+          .map((id) => (state.analysis.categoryMap[id] ? state.analysis.categoryMap[id].label : ""))
+          .join(" ");
+        const hay = `${item.title} ${catLabels}`.toLowerCase();
+        if (!hay.includes(query)) {
+          return false;
+        }
       }
       return true;
     });
@@ -111,10 +179,12 @@
       clearBtn.textContent = "Clear filters";
       clearBtn.addEventListener("click", () => {
         state.selectedSource = "all";
+        state.selectedCategory = "all";
         state.searchQuery = "";
         dom.sourceFilter.value = "all";
         dom.searchInput.value = "";
         updateSearchKbd();
+        renderCategoryBar();
         renderList();
         dom.searchInput.focus();
       });
@@ -130,7 +200,10 @@
 
     const total = state.items.length;
     const shown = filtered.length;
-    const isFiltered = state.selectedSource !== "all" || state.searchQuery.trim().length > 0;
+    const isFiltered =
+      state.selectedSource !== "all" ||
+      state.selectedCategory !== "all" ||
+      state.searchQuery.trim().length > 0;
 
     dom.countText.textContent = isFiltered
       ? `${shown} of ${total} ${total === 1 ? "post" : "posts"}`
@@ -181,6 +254,15 @@
       metaEl.className = "feed-meta";
       metaEl.appendChild(FF.createSourceBadge(item.sourceId, item.sourceName));
 
+      const primaryCatId = item.primaryCategory || (item.categories && item.categories[0]);
+      if (primaryCatId && state.analysis.categoryMap[primaryCatId]) {
+        const cat = state.analysis.categoryMap[primaryCatId];
+        const catTag = document.createElement("span");
+        catTag.className = "cat-tag";
+        catTag.textContent = cat.shortLabel || cat.label;
+        metaEl.appendChild(catTag);
+      }
+
       if (item.timestamp) {
         const dateObj = new Date(item.timestamp);
         const timeEl = document.createElement("time");
@@ -212,9 +294,11 @@
     state.items = cache.items;
     state.failedFeeds = cache.failedFeeds;
     state.lastUpdated = cache.timestamp;
+    state.analysis = FF.analyzeTrends(state.items);
     dom.statusDot.classList.toggle("is-live", !state.isLoading && state.lastUpdated > 0);
     dom.statusText.textContent = FF.formatStatusTimestamp(state.lastUpdated);
     renderWarnings();
+    renderCategoryBar();
     renderList();
   }
 
@@ -245,6 +329,7 @@
         state.items = items;
         state.failedFeeds = failedFeeds;
         state.lastUpdated = Date.now();
+        state.analysis = FF.analyzeTrends(state.items);
         await FF.writeCache({
           timestamp: state.lastUpdated,
           items: state.items,
@@ -256,6 +341,7 @@
     } finally {
       setLoadingState(false);
       renderWarnings();
+      renderCategoryBar();
       renderList();
     }
   }
@@ -269,6 +355,7 @@
       searchInput: document.getElementById("search-input"),
       searchKbd: document.getElementById("search-kbd"),
       sourceFilter: document.getElementById("source-filter"),
+      categoryBar: document.getElementById("category-bar"),
       warningBanner: document.getElementById("warning-banner"),
       skeletonList: document.getElementById("skeleton-list"),
       feedList: document.getElementById("feed-list"),

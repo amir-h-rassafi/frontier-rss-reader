@@ -7,61 +7,76 @@
   const MAX_EXCERPT_LENGTH = 155;
   const DAY_MS = 24 * 60 * 60 * 1000;
 
-  const TREND_TOPICS = [
+  const CATEGORIES = [
     {
-      id: "agents",
-      label: "AI Agents",
-      pattern: /\b(agents?|agentic|tool[- ]use|tool calling|mcp|browser use|computer use|autonomous|multi-agent|harness(?:es)?|orchestrat(?:ion|e))\b/gi,
+      id: "harness",
+      label: "Agent Harnesses",
+      shortLabel: "Harnesses",
+      description: "Agents, harnesses, tool use, MCP, coding agents & orchestration",
+      specific: true,
+      pattern: /\b(harness(?:es)?|agents?|agentic|tool[- ]use|tool calling|mcp|model context protocol|browser[- ]use|computer[- ]use|coding agent\w*|claude code|codex|cursor|copilot|sandbox(?:es|ing)?|orchestrat(?:ion|e|or)|multi[- ]agent|sub-?agents?|autonomous agent\w*|cli agent\w*|agent skills?)\b/gi,
     },
     {
-      id: "reasoning",
-      label: "Reasoning & RL",
-      pattern: /\b(reasoning|reinforcement learning|rlhf|rlvr|grpo|ppo|chain[- ]of[- ]thought|cot|test[- ]time|reward hack|post[- ]training|thinking)\b/gi,
+      id: "robotics",
+      label: "Robotics",
+      shortLabel: "Robotics",
+      description: "Embodied AI, manipulation, VLA models, sim-to-real & world models",
+      specific: true,
+      pattern: /\b(robot(?:ics|s)?|embodied|manipulation|locomotion|humanoid\w*|vla|vision[- ]language[- ]action|sim[- ]?2[- ]?real|sim[- ]to[- ]real|world model\w*|teleoperat\w*|dexterous|dexterity|grasp(?:ing)?|lerobot|mujoco|corl|icra|actuator\w*|motion planning|quadruped|bimanual)\b/gi,
     },
     {
-      id: "safety",
-      label: "Safety & Guardrails",
-      pattern: /\b(safety|guardrails?|alignment|security|hallucinat\w*|jailbreak|prompt injection|red[- ]team|oversight|interpretability|mechanistic|risk|govern\w*)\b/gi,
+      id: "self-improvement",
+      label: "Self-Improvement & RL",
+      shortLabel: "Self-Improvement",
+      description: "Self-improvement, RLHF/RLVR, reasoning, test-time scaling & reward learning",
+      specific: true,
+      pattern: /\b(self[- ]improv\w*|self[- ]play|self[- ]evolv\w*|self[- ]train\w*|self[- ]reflect\w*|self[- ]correct\w*|self[- ]supervised|recursive\s+self|reinforcement learning|policy gradient\w*|rlhf|rlvr|rlaif|grpo|ppo|dpo|reasoning|chain[- ]of[- ]thought|test[- ]time(?: compute| scaling)?|inference[- ]time scaling|post[- ]training|reward(?: model\w*| hack\w*)?|verif(?:ier|iable)\s+reward|alphazero|alphaevolve|synthetic data|curriculum learning|active learning|exploration strateg\w*|meta[- ]learning)\b/gi,
     },
     {
-      id: "coding",
-      label: "AI Coding",
-      pattern: /\b(cod(?:ing|e)|claude code|cursor|copilot|swe[- ]bench|programming|software engineer\w*|datasette|sqlite|python|developer)\b/gi,
-    },
-    {
-      id: "evals",
-      label: "Evals & Benchmarks",
-      pattern: /\b(evals?|evaluations?|benchmarks?|leaderboard|grading|rubric|scoring|judge|ablation)\b/gi,
+      id: "llm-knowledge",
+      label: "LLM Knowledge",
+      shortLabel: "LLM Knowledge",
+      description: "Architectures, scaling laws, pre-training, RAG, memory & interpretability",
+      specific: false,
+      pattern: /\b(llms?|large language model\w*|language model\w*|transformer\w*|attention mechanism|scaling law\w*|pre[- ]train\w*|fine[- ]tun\w*|lora|qlora|rag|retrieval[- ]augmented|embeddings?|context(?: window| length| engineering)|prompt engineering|prompting|memory|knowledge(?: graph| base| distill\w*)|interpretability|mechanistic|open[- ]weight\w*|open[- ]source\s+(?:ai|model\w*|llm\w*)|tokeniz\w*|moe|mixture of experts|foundation model\w*|llama\s*\d|qwen\s*\d?|deepseek|mistral|gemma|claude|gpt-?\d|gemini|o[134]-?mini|frontier model\w*)\b/gi,
     },
     {
       id: "inference",
-      label: "Inference & Speed",
-      pattern: /\b(inference|latency|quantiz\w*|speculative|drafters?|kernels?|flash[- ]?attention|kv[- ]?cache|gpu|tpu|throughput|distill\w*|faster|edge|on[- ]device)\b/gi,
+      label: "Inference & Systems",
+      shortLabel: "Systems",
+      description: "Speed, quantization, GPUs, serving, caching & data systems",
+      specific: true,
+      pattern: /\b(inference|latency|quantiz\w*|speculative decod\w*|kv[- ]?cache|flash[- ]?attention|gpu(?:s)?|tpu(?:s)?|cuda|triton|throughput|distill\w*|model serving|vllm|sglang|on[- ]device|edge ai|distributed training|training cluster|prompt caching|mlops|feature store\w*|data pipeline\w*|sqlite|datasette|fastapi|vector database\w*)\b/gi,
     },
     {
-      id: "open-weights",
-      label: "Open Weights",
-      pattern: /\b(open[- ]weight\w*|open[- ]source|open science|llama|qwen|deepseek|mistral|gemma|hugging face|weights|apache|mit license)\b/gi,
-    },
-    {
-      id: "models",
-      label: "Frontier Models",
-      pattern: /\b(claude|opus|sonnet|gpt-?\d[\w.]*|gemini|o[134]-?mini|frontier models?|llms?|language models?|transformers?|scaling laws?|architecture)\b/gi,
+      id: "evals-safety",
+      label: "Evals & Safety",
+      shortLabel: "Evals & Safety",
+      description: "Benchmarks, evals, alignment, red-teaming, security & AI risk",
+      specific: true,
+      pattern: /\b(evals?|evaluations?|benchmarks?|leaderboard\w*|rubric\w*|llm[- ]as[- ]a[- ]judge|safety|guardrails?|alignment|security|hallucinat\w*|jailbreak\w*|prompt injection|red[- ]team\w*|adversarial|toxicity|oversight|ai\s+(?:risk|policy|govern\w*)|bias|fairness|privacy|watermark\w*|fact[- ]check\w*)\b/gi,
     },
     {
       id: "multimodal",
-      label: "Multimodal & Robotics",
-      pattern: /\b(multimodal|vision|video|audio|speech|voice|diffusion|robot\w*|embodied|world model|vla|image generation)\b/gi,
+      label: "Multimodal & Vision",
+      shortLabel: "Multimodal",
+      description: "Vision, video, audio, speech, diffusion & generative media",
+      specific: true,
+      pattern: /\b(multimodal|vision[- ]language|vlms?|lmms?|video generation|image generation|object detection|segmentation|diffusion model\w*|text[- ]to[- ]image|text[- ]to[- ]video|audio|speech|voice|tts|asr|music generation|3d\s+(?:generat\w*|reconstruct\w*)|nerf|gaussian splat\w*|visual language|ocr|computer vision)\b/gi,
     },
     {
-      id: "systems",
-      label: "Data & Systems",
-      pattern: /\b(rag|retrieval|embeddings?|context|memory|caching|prompt caching|structured outputs?|fine[- ]tun\w*|pre[- ]train\w*|synthetic data|dataset|pipeline|telemetry|traces?)\b/gi,
+      id: "perspectives",
+      label: "Essays & Notes",
+      shortLabel: "Essays & Notes",
+      description: "Industry commentary, release notes, essays & general reflections",
+      specific: false,
+      fallback: true,
+      pattern: null,
     },
   ];
 
   function countMatches(text, pattern) {
-    if (!text) {
+    if (!text || !pattern) {
       return 0;
     }
     pattern.lastIndex = 0;
@@ -69,21 +84,28 @@
     return matches ? matches.length : 0;
   }
 
-  function classifyPostTrends(item) {
+  function classifyPostCategories(item) {
     const title = item && item.title ? item.title : "";
     const excerpt = item && item.excerpt ? item.excerpt : "";
     const scored = [];
 
-    for (const topic of TREND_TOPICS) {
-      const titleHits = countMatches(title, topic.pattern);
-      const excerptHits = countMatches(excerpt, topic.pattern);
-      const weight = titleHits * 3 + excerptHits;
-      if (weight > 0) {
-        scored.push({ id: topic.id, weight });
+    CATEGORIES.forEach((cat, order) => {
+      if (cat.fallback || !cat.pattern) {
+        return;
       }
+      const titleHits = countMatches(title, cat.pattern);
+      const excerptHits = countMatches(excerpt, cat.pattern);
+      const weight = titleHits * 4 + excerptHits + (cat.specific && titleHits > 0 ? 1.5 : 0);
+      if (weight > 0) {
+        scored.push({ id: cat.id, weight, order });
+      }
+    });
+
+    if (scored.length === 0) {
+      return ["perspectives"];
     }
 
-    scored.sort((a, b) => b.weight - a.weight);
+    scored.sort((a, b) => b.weight - a.weight || a.order - b.order);
     return scored.slice(0, 2).map((entry) => entry.id);
   }
 
@@ -94,31 +116,46 @@
     const t28 = now - 28 * DAY_MS;
 
     const statsById = {};
-    for (const topic of TREND_TOPICS) {
-      statsById[topic.id] = {
-        id: topic.id,
-        label: topic.label,
+    CATEGORIES.forEach((cat, order) => {
+      statsById[cat.id] = {
+        id: cat.id,
+        label: cat.label,
+        shortLabel: cat.shortLabel,
+        description: cat.description,
+        fallback: Boolean(cat.fallback),
+        order,
         totalCount: 0,
+        primaryCount: 0,
         recent14d: 0,
         recent30d: 0,
         recentSourceSet: new Set(),
         allSourceSet: new Set(),
         buckets: [0, 0, 0, 0],
         items: [],
+        primaryItems: [],
       };
-    }
+    });
 
     for (const item of items) {
-      const topicIds = classifyPostTrends(item);
-      item.trends = topicIds;
+      const catIds = classifyPostCategories(item);
+      item.categories = catIds;
+      item.primaryCategory = catIds[0];
+      item.trends = catIds;
       const ts = item.timestamp || 0;
 
-      for (const tid of topicIds) {
-        const s = statsById[tid];
+      catIds.forEach((cid, idx) => {
+        const s = statsById[cid];
+        if (!s) {
+          return;
+        }
         s.totalCount += 1;
         s.allSourceSet.add(item.sourceId);
         s.items.push(item);
 
+        if (idx === 0) {
+          s.primaryCount += 1;
+          s.primaryItems.push(item);
+        }
         if (ts >= t30) {
           s.recent30d += 1;
           s.recentSourceSet.add(item.sourceId);
@@ -131,10 +168,10 @@
           const bucketIdx = Math.min(3, Math.max(0, 3 - Math.floor(ageDays / 7)));
           s.buckets[bucketIdx] += 1;
         }
-      }
+      });
     }
 
-    const trends = Object.values(statsById)
+    const categories = Object.values(statsById)
       .filter((s) => s.totalCount > 0)
       .map((s) => {
         const recentSources = Array.from(s.recentSourceSet);
@@ -144,23 +181,31 @@
         const priorPair = s.buckets[0] + s.buckets[1];
 
         let momentum = "Steady";
-        if (recentSources.length >= 3 || s.recent14d >= 5) {
-          momentum = "Hot";
-        } else if (recentPair > priorPair && recentPair >= 2) {
-          momentum = "Rising";
+        if (!s.fallback) {
+          if (recentSources.length >= 3 || s.recent14d >= 5) {
+            momentum = "Hot";
+          } else if (recentPair > priorPair && recentPair >= 2) {
+            momentum = "Rising";
+          }
         }
 
-        const score =
-          recentSources.length * 10 +
-          s.recent14d * 3 +
-          s.recent30d * 1.2 +
-          allSources.length * 0.5 +
-          s.totalCount * 0.1;
+        const score = s.fallback
+          ? 0
+          : recentSources.length * 10 +
+            s.recent14d * 3 +
+            s.recent30d * 1.2 +
+            allSources.length * 0.5 +
+            s.totalCount * 0.1;
 
         return {
           id: s.id,
           label: s.label,
+          shortLabel: s.shortLabel,
+          description: s.description,
+          fallback: s.fallback,
+          order: s.order,
           totalCount: s.totalCount,
+          primaryCount: s.primaryCount,
           recent14d: s.recent14d,
           recent30d: s.recent30d,
           recentSources,
@@ -170,13 +215,19 @@
           momentum,
           score,
           topItems: s.items,
+          primaryItems: s.primaryItems,
         };
       })
+      .sort((a, b) => a.order - b.order);
+
+    const trends = categories
+      .filter((c) => !c.fallback)
+      .slice()
       .sort((a, b) => b.score - a.score);
 
-    const trendMap = {};
-    for (const t of trends) {
-      trendMap[t.id] = t;
+    const categoryMap = {};
+    for (const c of categories) {
+      categoryMap[c.id] = c;
     }
 
     // Pick 3 spotlight stories from 3 strictly distinct sources tied to top converging trends
@@ -207,13 +258,14 @@
         if (!usedLinks.has(it.link) && !usedSources.has(it.sourceId)) {
           usedLinks.add(it.link);
           usedSources.add(it.sourceId);
-          const tid = it.trends && it.trends[0];
-          spotlight.push({ item: it, trend: tid ? trendMap[tid] : null });
+          const cid = it.primaryCategory || (it.categories && it.categories[0]);
+          const cat = cid ? categoryMap[cid] : null;
+          spotlight.push({ item: it, trend: cat && !cat.fallback ? cat : null });
         }
       }
     }
 
-    return { trends, trendMap, spotlight };
+    return { categories, trends, categoryMap, trendMap: categoryMap, spotlight };
   }
 
   const FEEDS = [
@@ -726,11 +778,13 @@
     CACHE_TTL_MS,
     FETCH_TIMEOUT_MS,
     FEEDS,
-    TREND_TOPICS,
+    CATEGORIES,
+    TREND_TOPICS: CATEGORIES,
     fetchFeed,
     fetchAllFeeds,
     parseFeedXml,
-    classifyPostTrends,
+    classifyPostCategories,
+    classifyPostTrends: classifyPostCategories,
     analyzeTrends,
     sanitizeHttpUrl,
     formatRelativeDate,

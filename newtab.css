@@ -289,14 +289,14 @@ body {
 .trend-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
 }
 
 .trend-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 9.5px;
+  padding: 5px 10px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-subtle);
@@ -305,7 +305,12 @@ body {
   font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
   transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.trend-pill.is-fallback {
+  color: var(--text-muted);
 }
 
 .trend-pill:hover {
@@ -649,6 +654,11 @@ body {
   gap: 8px;
 }
 
+.active-trend-desc {
+  color: var(--accent-on-soft);
+  opacity: 0.85;
+}
+
 .active-trend-clear {
   padding: 4px 12px;
   border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
@@ -741,12 +751,14 @@ body {
 }
 
 .row-excerpt {
-  margin-top: 2px;
+  margin-top: 3px;
   font-size: 12.5px;
+  line-height: 1.46;
   color: var(--text-muted);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .row-aside {
@@ -804,6 +816,122 @@ body {
   opacity: 0;
   transform: translate(-2px, 1px);
   transition: opacity 0.14s ease, transform 0.14s ease, color 0.14s ease;
+}
+
+/* By Category 2-column hairline desk grid */
+.category-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px 42px;
+  margin-top: 22px;
+}
+
+.category-groups.is-single {
+  grid-template-columns: 1fr;
+}
+
+.category-groups[hidden] { display: none; }
+
+.category-group-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.category-group-heading {
+  min-width: 0;
+}
+
+.category-group-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.category-group-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.category-group-desc {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.category-group-all-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.category-group-all-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.category-group-all-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.category-group-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.category-group-item {
+  border-bottom: 1px solid var(--border);
+}
+
+.category-group-item a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 6px;
+  margin: 0 -6px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.12s ease;
+}
+
+.category-group-item a:hover { background: var(--surface-hover); }
+.category-group-item a:hover .group-item-title { color: var(--accent); }
+
+.category-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.category-item-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 /* By Source 2-column hairline directory */
@@ -1012,6 +1140,7 @@ body {
   }
   .row-aside { flex-wrap: wrap; }
   .post-date { min-width: 0; text-align: left; }
+  .category-groups { grid-template-columns: 1fr; }
   .source-groups { grid-template-columns: 1fr; }
 }
 

@@ -38,6 +38,7 @@
 
         <div class="segmented" role="tablist" aria-label="Layout view">
           <button id="view-stream-btn" class="seg-btn is-active" type="button" role="tab" aria-selected="true">Stream</button>
+          <button id="view-category-btn" class="seg-btn" type="button" role="tab" aria-selected="false">By Category</button>
           <button id="view-source-btn" class="seg-btn" type="button" role="tab" aria-selected="false">By Source</button>
         </div>
 
@@ -65,15 +66,15 @@
   </header>
 
   <main class="shell main">
-    <section id="trend-strip-section" class="trend-strip-section" aria-label="Trending across labs" hidden>
+    <section id="trend-strip-section" class="trend-strip-section" aria-label="Topics and cross-lab pulse" hidden>
       <div class="section-label-row">
         <span class="section-kicker">
           <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
             <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m22 7-8.5 8.5-5-5L2 17M16 7h6v6"/>
           </svg>
-          Trending across 10 labs
+          Topics &amp; Cross-Lab Pulse
         </span>
-        <span class="section-sub">Local cross-blog topic correlation · click to filter</span>
+        <span class="section-sub">Organized by AI theme · local 4-week sparklines · click to focus</span>
       </div>
       <div id="trend-strip" class="trend-strip"></div>
     </section>
@@ -98,8 +99,8 @@
           id="search-input"
           class="search-input"
           type="search"
-          placeholder="Search titles, summaries, or trends…"
-          aria-label="Search post titles, summaries, or trends"
+          placeholder="Search titles, summaries, or categories…"
+          aria-label="Search post titles, summaries, or categories"
           autocomplete="off"
         >
         <kbd id="search-kbd" class="kbd-hint" aria-hidden="true">/</kbd>
@@ -122,6 +123,8 @@
     <div id="skeleton-list" class="skeleton-list" aria-hidden="true" hidden></div>
 
     <section id="stream-list" class="stream-list" aria-live="polite"></section>
+
+    <section id="category-groups" class="category-groups" aria-live="polite" hidden></section>
 
     <section id="source-groups" class="source-groups" aria-live="polite" hidden></section>
 
