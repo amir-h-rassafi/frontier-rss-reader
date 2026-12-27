@@ -13,7 +13,8 @@
   },
   "permissions": [
     "storage",
-    "sidePanel"
+    "sidePanel",
+    "search"
   ],
   "host_permissions": [
     "https://lilianweng.github.io/*",

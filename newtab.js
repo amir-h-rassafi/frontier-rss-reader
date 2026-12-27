@@ -86,6 +86,29 @@
     dom.searchKbd.hidden = isFocused || dom.searchInput.value.length > 0;
   }
 
+  function updateWebSearchState() {
+    dom.webSearchForm.classList.toggle("has-query", dom.webSearchInput.value.trim().length > 0);
+  }
+
+  function runWebSearch(rawQuery, openInNewTab) {
+    const query = rawQuery.trim();
+    if (!query) {
+      dom.webSearchInput.focus();
+      return;
+    }
+    const disposition = openInNewTab ? "NEW_TAB" : "CURRENT_TAB";
+    if (typeof chrome !== "undefined" && chrome.search && typeof chrome.search.query === "function") {
+      chrome.search.query({ text: query, disposition });
+      return;
+    }
+    const url = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+    if (openInNewTab) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    } else {
+      window.location.href = url;
+    }
+  }
+
   function updateViewButtons() {
     const isStream = state.view === "stream";
     const isCategory = state.view === "category";
@@ -907,6 +930,9 @@
       statusText: document.getElementById("status-text"),
       clockTime: document.getElementById("clock-time"),
       clockDate: document.getElementById("clock-date"),
+      webSearchForm: document.getElementById("web-search-form"),
+      webSearchInput: document.getElementById("web-search-input"),
+      webSearchBtn: document.getElementById("web-search-btn"),
       viewStreamBtn: document.getElementById("view-stream-btn"),
       viewCategoryBtn: document.getElementById("view-category-btn"),
       viewSourceBtn: document.getElementById("view-source-btn"),
@@ -933,8 +959,38 @@
     loadViewPref();
     updateViewButtons();
     updateSearchKbd();
+    updateWebSearchState();
     updateClock();
     setInterval(updateClock, 30 * 1000);
+
+    dom.webSearchInput.addEventListener("input", updateWebSearchState);
+
+    dom.webSearchForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      runWebSearch(dom.webSearchInput.value, false);
+    });
+
+    dom.webSearchBtn.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) {
+        event.preventDefault();
+        runWebSearch(dom.webSearchInput.value, true);
+      }
+    });
+
+    dom.webSearchInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        runWebSearch(dom.webSearchInput.value, true);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        if (dom.webSearchInput.value) {
+          dom.webSearchInput.value = "";
+          updateWebSearchState();
+        } else {
+          dom.webSearchInput.blur();
+        }
+      }
+    });
 
     dom.refreshBtn.addEventListener("click", refreshFeeds);
 

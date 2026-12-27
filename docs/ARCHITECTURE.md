@@ -11,7 +11,7 @@ flowchart LR
     P["feeds.js\nDOMParser · Sanitizer · Excerpt (60/feed cap)"]
     C["chrome.storage.local\nfrontierAiFeedCache (30m TTL)"]
     E["feeds.js\n9-Category & Trend Engine"]
-    NT["New Tab (newtab.html)\nStream · By Category · By Source"]
+    NT["New Tab (newtab.html)\nWeb Search · Stream · By Category · By Source"]
     SP["Side Panel (sidepanel.html)\nCategory Chips + Stream"]
     PP["Toolbar Popup (popup.html)\nCategory Chips + Launchers"]
 
@@ -31,9 +31,9 @@ Only these 15 runtime files are packaged by [`scripts/build-zip.sh`](../scripts/
 
 | File | Role |
 | :--- | :--- |
-| `manifest.json` | MV3 manifest (`storage`, `sidePanel`, 14 `host_permissions`, `newtab` override, `side_panel` path) |
+| `manifest.json` | MV3 manifest (`storage`, `sidePanel`, `search`, 14 `host_permissions`, `newtab` override, `side_panel` path) |
 | `feeds.js` | Shared feed registry, RSS/Atom `DOMParser` (newest-first, `MAX_ITEMS_PER_FEED = 60`), URL sanitizer, excerpt extractor, cache sync, 9-category classifier, and trend analyzer |
-| `newtab.html`, `newtab.css`, `newtab.js` | Full-page dashboard with 3-column cross-source Spotlight, Topics & Cross-Lab Pulse strip, and `Stream`, `By Category`, and `By Source` views |
+| `newtab.html`, `newtab.css`, `newtab.js` | Full-page dashboard with sticky topbar Web Search bar (`chrome.search.query` via the browser's default search engine), 3-column cross-source Spotlight, Topics & Cross-Lab Pulse strip, and `Stream`, `By Category`, and `By Source` views |
 | `sidepanel.html`, `sidepanel.css`, `sidepanel.js` | Persistent Chrome Side Panel reader with search, source dropdown, scrollable category chip bar, and compact stream with excerpts |
 | `popup.html`, `popup.css`, `popup.js` | Compact 420px toolbar popup with Side Panel & Full Page launchers, search, source dropdown, and scrollable category chip bar |
 | `icons/icon-{16,32,48,128}.png` | Extension toolbar, favicon, and Chrome Web Store icons (`RGBA`) |
@@ -79,4 +79,5 @@ All classification and trend correlation run 100% locally on post titles and pla
 - **Strict URL sanitization** — every article and site URL is validated to `http:` or `https:` via `sanitizeHttpUrl`.
 - **Strict MV3 CSP** — external deferred scripts only; no inline `<script>` blocks and no `on*=` handler attributes.
 - **Minimal surface area** — no content scripts, no background service worker, no `chrome.storage.sync`, and no telemetry.
+- **Native Web Search delegation** — the New Tab Web Search bar uses Chrome's official `chrome.search.query` API to search strictly via the browser's configured default search engine without altering default search settings or routing queries through any intermediary.
 - **CI enforcement** — [`scripts/validate.py`](../scripts/validate.py) verifies manifest integrity, OPML/`feeds.js` parity, `host_permissions`, JS syntax, CSP cleanliness, runtime bundle count, and documentation consistency on every push, PR, and release tag.

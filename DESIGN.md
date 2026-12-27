@@ -52,7 +52,7 @@ Single calibrated accent (**Google Blue**) across both light and dark modes, pai
 - **Numerics:** `font-variant-numeric: tabular-nums` on clocks, post counts, and relative timestamps.
 
 ## 4. Component & Geometry Rules
-- **Search bar:** Full pill (`border-radius: 999px`) matching Chrome's omnibox aesthetic.
+- **Search bars:** Full pill (`border-radius: 999px`) matching Chrome's omnibox aesthetic — a sticky topbar Web Search pill (`36px`, powered by `chrome.search`) alongside the feed filter pill (`40px`, `/` shortcut).
 - **Buttons & chips:** Soft rounded pills (`999px`) and subtle `8px` icon buttons with flat hover fills — no floating drop shadows.
 - **Category & Trend Pulse rail:** Unified `All` + 9 curated category pills with inline 4-week SVG sparklines and post counts on New Tab (`newtab.html`), paired with horizontally scrollable compact chip bars (`.category-bar`, `.cat-chip`, `.cat-tag`) on Side Panel and Popup.
 - **Editorial grids & readability:** `By Category` uses a 2-column hairline desk grid grouped by primary category (single column when focused); `Stream` summaries allow 2 readable lines (`-webkit-line-clamp: 2`).

@@ -55,7 +55,7 @@ def main() -> None:
         fail(f"manifest description must be 1..132 chars, got {len(description)}")
 
     perms = set(manifest.get("permissions", []))
-    for req_perm in ("storage", "sidePanel"):
+    for req_perm in ("storage", "sidePanel", "search"):
         if req_perm not in perms:
             fail(f"Missing {req_perm!r} permission in manifest.json")
 

@@ -14,7 +14,7 @@
 
 ## Goal
 
-Keep up with **14** high-signal AI research labs and engineering blogs organized into **9 human-readable AI categories** (*Major Releases & Labs, Agent Harnesses, Robotics, Self-Improvement & RL, LLM Knowledge, Inference & Systems, Evals & Safety, Multimodal & Vision, Essays & Notes*) with local cross-lab trend correlation across a **New Tab dashboard (`Stream`, `By Category`, `By Source`)**, **Chrome Side Panel**, and **toolbar popup** — styled in Chrome Refresh 2023 / Material Design 3 with zero dependencies, zero accounts, and zero tracking.
+Keep up with **14** high-signal AI research labs and engineering blogs organized into **9 human-readable AI categories** (*Major Releases & Labs, Agent Harnesses, Robotics, Self-Improvement & RL, LLM Knowledge, Inference & Systems, Evals & Safety, Multimodal & Vision, Essays & Notes*) with local cross-lab trend correlation across a **New Tab dashboard (Web Search via Chrome's default search engine + `Stream`, `By Category`, `By Source`)**, **Chrome Side Panel**, and **toolbar popup** — styled in Chrome Refresh 2023 / Material Design 3 with zero dependencies, zero accounts, and zero tracking.
 
 ## Architecture
 
@@ -24,7 +24,7 @@ flowchart LR
     N["Concurrent Fetch (Promise.allSettled, 10s)"]
     P["Shared feeds.js (DOMParser, Sanitizer, 9-Category & Trend Engine)"]
     C["chrome.storage.local (30m TTL, onChanged Sync)"]
-    NT["New Tab (Stream · By Category · By Source)"]
+    NT["New Tab (Web Search · Stream · By Category · By Source)"]
     SP["Chrome Side Panel (Category Chips + Stream)"]
     PP["Toolbar Popup (Category Chips + Launchers)"]
 
@@ -39,9 +39,9 @@ For module breakdown, classifier weights, and storage schema, see [docs/ARCHITEC
 
 ## Preview
 
-| Light & Dark Editorial Themes | Live Search & Feature Breakdown |
+| New Tab: By Category & Stream (Dark & Light) | Side Panel, Popup & 9-Category Breakdown |
 | :---: | :---: |
-| <img src="store-assets/screenshot-1-showcase.png" alt="Light and dark theme showcase" width="100%"> | <img src="store-assets/screenshot-2-filtering.png" alt="Live search and feature breakdown" width="100%"> |
+| <img src="store-assets/screenshot-1-showcase.png" alt="New Tab By Category dark and Stream light showcase" width="100%"> | <img src="store-assets/screenshot-2-filtering.png" alt="Side Panel, Popup, and 9-category feature breakdown" width="100%"> |
 
 ## Quick Install
 

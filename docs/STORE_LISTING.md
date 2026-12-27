@@ -3,7 +3,7 @@
 Use the ready-to-copy fields below in the [Chrome Web Store Developer Console](https://chrome.google.com/webstore/devconsole).
 
 ## Files to Upload
-- **Extension package (ZIP):** `dist/frontier-ai-feed-reader-v<version>.zip` (currently `v1.1.3`; rebuild anytime with `./scripts/build-zip.sh`)
+- **Extension package (ZIP):** `dist/frontier-ai-feed-reader-v<version>.zip` (currently `v1.3.0`; rebuild anytime with `./scripts/build-zip.sh`)
 - **Store icon (`128x128` PNG, RGBA):** `icons/icon-128.png`
 - **Screenshot 1 (`1280x800` PNG, RGB):** `store-assets/screenshot-1-showcase.png`
 - **Screenshot 2 (`1280x800` PNG, RGB):** `store-assets/screenshot-2-filtering.png`
@@ -30,6 +30,7 @@ Read the latest articles from 14 curated AI research labs and technical engineer
 Frontier AI Feed Reader is a minimal, zero-dependency Chrome extension built with Manifest V3 and styled to match Chrome Refresh 2023 / Material Design 3 in both light and dark modes. Instead of checking multiple websites or signing up for a cloud aggregator, open a new tab, pin the Side Panel, or click the toolbar icon to browse recent posts sorted newest first.
 
 What it does:
+- Includes a built-in New Tab web search bar powered by Chrome's native Search API so you can search directly with your browser's configured default search engine from the top bar.
 - Organizes posts into 9 clear, human-readable AI categories (Major Releases & Labs, Agent Harnesses, Robotics, Self-Improvement & RL, LLM Knowledge, Inference & Systems, Evals & Safety, Multimodal & Vision, and Essays & Notes) entirely on your device.
 - Offers three New Tab layouts — Stream (chronological with 2-line readable summaries), By Category (2-column hairline desk grid), and By Source — plus a 3-story cross-source Spotlight and 4-week sparklines.
 - Includes compact category filter chip bars and source dropdowns in both the Chrome Side Panel and toolbar popup, with live keyboard search ("/" to search, "Esc" to clear).
@@ -61,6 +62,11 @@ Fetches, parses, categorizes, caches, and displays the latest blog posts from 14
 - **`sidePanel`**
   ```text
   Allows users to open the reader inside Chrome's native Side Panel alongside any active webpage when clicking the Side Panel button in the toolbar popup.
+  ```
+
+- **`search`**
+  ```text
+  Used exclusively with chrome.search.query when the user submits a query in the New Tab page's search bar, delegating the search directly to the browser's configured default search engine without changing default search settings or routing queries through any third-party service.
   ```
 
 - **`chrome_url_overrides.newtab`**
