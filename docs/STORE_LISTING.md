@@ -3,7 +3,7 @@
 Use the ready-to-copy fields below in the [Chrome Web Store Developer Console](https://chrome.google.com/webstore/devconsole).
 
 ## Files to Upload
-- **Extension package (ZIP):** `dist/frontier-ai-feed-reader-v<version>.zip` (currently `v1.3.0`; rebuild anytime with `./scripts/build-zip.sh`)
+- **Extension package (ZIP):** `dist/frontier-ai-feed-reader-v<version>.zip` (currently `v1.4.0`; rebuild anytime with `./scripts/build-zip.sh`)
 - **Store icon (`128x128` PNG, RGBA):** `icons/icon-128.png`
 - **Screenshot 1 (`1280x800` PNG, RGB):** `store-assets/screenshot-1-showcase.png`
 - **Screenshot 2 (`1280x800` PNG, RGB):** `store-assets/screenshot-2-filtering.png`
