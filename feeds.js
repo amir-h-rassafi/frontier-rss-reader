@@ -84,6 +84,46 @@
     },
   ];
 
+  // Level 1 of the hierarchy: what kind of change a post describes.
+  // CATEGORIES above are level 2 (topics); titles are level 3.
+  const LAYERS = [
+    { id: "models", label: "Models", description: "New models and capability jumps", leadWeight: 40 },
+    { id: "features", label: "Features", description: "What shipped in products and tools", leadWeight: 14 },
+    { id: "funding", label: "Funding & Companies", description: "Rounds, deals and company moves", leadWeight: 14 },
+    { id: "research", label: "Research", description: "Papers, methods and results", leadWeight: 10 },
+    { id: "infrastructure", label: "Infrastructure", description: "Chips, compute and inference", leadWeight: 8 },
+    { id: "policy", label: "Safety & Policy", description: "Safeguards, security and regulation", leadWeight: 12 },
+    { id: "perspectives", label: "Perspectives", description: "Essays, interviews and notes", leadWeight: 2 },
+  ];
+
+  const MODEL_NAME =
+    "(?:gpt|claude|gemini|gemma|\\w+gemma|llama|qwen|\\w+stral|deepseek|nemotron|genie|lyria|veo|imagen|nano banana|glm|kimi|grok|muse|phi|sora|alpha(?:fold|genome|proof|evolve)|lfm|molmo|granite)";
+  const MODEL_LAUNCH = [
+    new RegExp(`^(?:introducing|announcing|meet)\\b.*\\b${MODEL_NAME}\\b`, "i"),
+    new RegExp(`^${MODEL_NAME}\\b[\\w .-]{0,32}(?::|\\bis now available|\\bbrings\\b|\\baccelerates\\b|$)`, "i"),
+    new RegExp(`\\b${MODEL_NAME}\\b.*\\b(?:sota|state[- ]of[- ]the[- ]art|frontier model|our next)\\b`, "i"),
+  ];
+  const LAYER_RULES = {
+    features:
+      /\b(introducing|now available|new features?|launch(?:es|ed)?|rolls? out|app|chatgpt|codex|devin|ios|iphone|plugins?|connectors?|studio|flow|tips|gets? smarter|works with|ship(?:s|ped)?|release[sd]?|sdk|api)\b/gi,
+    funding:
+      /(?:[$€£]\s?\d[\d.,]*\s?(?:k|m|b|t|bn|million|billion|trillion)\b)|\b(rais(?:es|ed|ing)|series [a-h]|seed|funding|valuation|ipos?|acquir(?:e|es|ed|ing)|acquisition|merger|venture|vcs?|unicorns?|investors?|invests?|startups?|deals?|revenue|partner(?:s|ship)?|office in|layoffs?|hires?)\b/gi,
+    research:
+      /\b(scaling laws?|neurips|icml|iclr|acl|aaai|cdc|cvpr|papers?|learning|theor(?:y|em)|discover\w*|scientific|scientists?|physicists?|cells?|dna|quantum|distillation|interpretability|benchmark(?:s|ing)?|evaluation|post-training|reasoning|transformers?|embeddings?)\b/gi,
+    infrastructure:
+      /\b(inference|gpus?|tpus?|chips?|cuda|data ?cent(?:er|re)s?|latency|throughput|vllm|kernels?|faster|quantiz\w*|compute|tsmc|semiconductors?|serving|containers?|jetson|rtx|dgx|tensorrt|dynamo|on-device|power grid)\b/gi,
+    policy:
+      /\b(safety|safeguards?|guardrails?|security|cyber\w*|regulat\w*|polic(?:y|ies)|congress|senate|trump|court|judge|lawsuits?|ban(?:s|ned)?|export|federal|oversight|alignment|misuse|privacy|risks?|watermark\w*|authenticity|crypto wars?|election|hack(?:s|ing)?|red[- ]team\w*)\b/gi,
+    perspectives:
+      /^(?:quoting|podcast|how i|why|advice|my |the state of|is it|do |are )|\b(year in review|interview|essay|podcast|keynote|thoughts)\b/gi,
+  };
+  // An announced round, acquisition or listing decides the layer on its own.
+  const DEAL =
+    /\b(?:acquires?|acquired|to buy|raises|raised|series [a-h]|ipo|funding rounds?)\b|[$€£]\s?\d[\d.,]*\s?(?:m|b|t|bn|million|billion|trillion)\b/i;
+  // One title keyword outweighs a general source's usual layer; writers and research labs are stickier.
+  const SOURCE_PRIOR = 1.5;
+  const STRONG_PRIOR = 3;
+
   function countMatches(text, pattern) {
     if (!text || !pattern) {
       return 0;
@@ -118,164 +158,6 @@
     return scored.slice(0, 2).map((entry) => entry.id);
   }
 
-  function analyzeTrends(items) {
-    const now = Date.now();
-    const t14 = now - 14 * DAY_MS;
-    const t30 = now - 30 * DAY_MS;
-    const t28 = now - 28 * DAY_MS;
-
-    const statsById = {};
-    CATEGORIES.forEach((cat, order) => {
-      statsById[cat.id] = {
-        id: cat.id,
-        label: cat.label,
-        shortLabel: cat.shortLabel,
-        description: cat.description,
-        fallback: Boolean(cat.fallback),
-        order,
-        totalCount: 0,
-        primaryCount: 0,
-        recent14d: 0,
-        recent30d: 0,
-        recentSourceSet: new Set(),
-        allSourceSet: new Set(),
-        buckets: [0, 0, 0, 0],
-        items: [],
-        primaryItems: [],
-      };
-    });
-
-    for (const item of items) {
-      const catIds = classifyPostCategories(item);
-      item.categories = catIds;
-      item.primaryCategory = catIds[0];
-      item.trends = catIds;
-      const ts = item.timestamp || 0;
-
-      catIds.forEach((cid, idx) => {
-        const s = statsById[cid];
-        if (!s) {
-          return;
-        }
-        s.totalCount += 1;
-        s.allSourceSet.add(item.sourceId);
-        s.items.push(item);
-
-        if (idx === 0) {
-          s.primaryCount += 1;
-          s.primaryItems.push(item);
-        }
-        if (ts >= t30) {
-          s.recent30d += 1;
-          s.recentSourceSet.add(item.sourceId);
-        }
-        if (ts >= t14) {
-          s.recent14d += 1;
-        }
-        if (ts >= t28) {
-          const ageDays = Math.max(0, Math.floor((now - ts) / DAY_MS));
-          const bucketIdx = Math.min(3, Math.max(0, 3 - Math.floor(ageDays / 7)));
-          s.buckets[bucketIdx] += 1;
-        }
-      });
-    }
-
-    const categories = Object.values(statsById)
-      .filter((s) => s.totalCount > 0)
-      .map((s) => {
-        const recentSources = Array.from(s.recentSourceSet);
-        const allSources = Array.from(s.allSourceSet);
-        const displaySources = recentSources.length > 0 ? recentSources : allSources;
-        const recentPair = s.buckets[2] + s.buckets[3];
-        const priorPair = s.buckets[0] + s.buckets[1];
-
-        let momentum = "Steady";
-        if (!s.fallback) {
-          if (recentSources.length >= 3 || s.recent14d >= 5) {
-            momentum = "Hot";
-          } else if (recentPair > priorPair && recentPair >= 2) {
-            momentum = "Rising";
-          }
-        }
-
-        const score = s.fallback
-          ? 0
-          : recentSources.length * 10 +
-            s.recent14d * 3 +
-            s.recent30d * 1.2 +
-            allSources.length * 0.5 +
-            s.totalCount * 0.1;
-
-        return {
-          id: s.id,
-          label: s.label,
-          shortLabel: s.shortLabel,
-          description: s.description,
-          fallback: s.fallback,
-          order: s.order,
-          totalCount: s.totalCount,
-          primaryCount: s.primaryCount,
-          recent14d: s.recent14d,
-          recent30d: s.recent30d,
-          recentSources,
-          allSources,
-          displaySources,
-          buckets: s.buckets,
-          momentum,
-          score,
-          topItems: s.items,
-          primaryItems: s.primaryItems,
-        };
-      })
-      .sort((a, b) => a.order - b.order);
-
-    const trends = categories
-      .filter((c) => !c.fallback)
-      .slice()
-      .sort((a, b) => b.score - a.score);
-
-    const categoryMap = {};
-    for (const c of categories) {
-      categoryMap[c.id] = c;
-    }
-
-    // Pick 3 spotlight stories from 3 strictly distinct sources tied to top converging trends
-    const spotlight = [];
-    const usedLinks = new Set();
-    const usedSources = new Set();
-
-    for (const trend of trends) {
-      if (spotlight.length >= 3) {
-        break;
-      }
-      const pick = trend.topItems.find(
-        (it) => !usedLinks.has(it.link) && !usedSources.has(it.sourceId)
-      );
-      if (pick) {
-        usedLinks.add(pick.link);
-        usedSources.add(pick.sourceId);
-        spotlight.push({ item: pick, trend });
-      }
-    }
-
-    // Fallback fill if fewer than 3 trends had distinct sources
-    if (spotlight.length < 3) {
-      for (const it of items) {
-        if (spotlight.length >= 3) {
-          break;
-        }
-        if (!usedLinks.has(it.link) && !usedSources.has(it.sourceId)) {
-          usedLinks.add(it.link);
-          usedSources.add(it.sourceId);
-          const cid = it.primaryCategory || (it.categories && it.categories[0]);
-          const cat = cid ? categoryMap[cid] : null;
-          spotlight.push({ item: it, trend: cat && !cat.fallback ? cat : null });
-        }
-      }
-    }
-
-    return { categories, trends, categoryMap, trendMap: categoryMap, spotlight };
-  }
 
   const FEEDS = [
     {
@@ -284,6 +166,8 @@
       label: "Lil'Log (Lilian Weng)",
       url: "https://lilianweng.github.io/index.xml",
       siteUrl: "https://lilianweng.github.io/",
+      layer: "research",
+      focused: true,
     },
     {
       id: "interconnects",
@@ -291,6 +175,8 @@
       label: "Interconnects (Nathan Lambert)",
       url: "https://www.interconnects.ai/feed",
       siteUrl: "https://www.interconnects.ai/",
+      layer: "perspectives",
+      focused: true,
     },
     {
       id: "ahead-of-ai",
@@ -298,6 +184,8 @@
       label: "Ahead of AI (Sebastian Raschka)",
       url: "https://magazine.sebastianraschka.com/feed",
       siteUrl: "https://magazine.sebastianraschka.com/",
+      layer: "research",
+      focused: true,
     },
     {
       id: "chip-huyen",
@@ -305,6 +193,8 @@
       label: "Chip Huyen",
       url: "https://huyenchip.com/feed.xml",
       siteUrl: "https://huyenchip.com/",
+      layer: "perspectives",
+      focused: true,
     },
     {
       id: "eugene-yan",
@@ -312,6 +202,8 @@
       label: "Eugene Yan",
       url: "https://eugeneyan.com/rss/",
       siteUrl: "https://eugeneyan.com/",
+      layer: "perspectives",
+      focused: true,
     },
     {
       id: "simon-willison",
@@ -319,6 +211,8 @@
       label: "Simon Willison",
       url: "https://simonwillison.net/atom/everything/",
       siteUrl: "https://simonwillison.net/",
+      layer: "perspectives",
+      focused: true,
     },
     {
       id: "bair",
@@ -326,6 +220,8 @@
       label: "BAIR Blog",
       url: "https://bair.berkeley.edu/blog/feed.xml",
       siteUrl: "https://bair.berkeley.edu/blog/",
+      layer: "research",
+      focused: true,
     },
     {
       id: "deepmind",
@@ -333,6 +229,8 @@
       label: "Google DeepMind",
       url: "https://deepmind.google/blog/rss.xml",
       siteUrl: "https://deepmind.google/blog/",
+      layer: "research",
+      lab: true,
     },
     {
       id: "huggingface",
@@ -340,13 +238,7 @@
       label: "Hugging Face Blog",
       url: "https://huggingface.co/blog/feed.xml",
       siteUrl: "https://huggingface.co/blog/",
-    },
-    {
-      id: "sail",
-      name: "SAIL",
-      label: "Stanford AI Lab (SAIL)",
-      url: "https://ai.stanford.edu/blog/feed.xml",
-      siteUrl: "https://ai.stanford.edu/blog/",
+      layer: "research",
     },
     {
       id: "openai",
@@ -354,6 +246,8 @@
       label: "OpenAI News",
       url: "https://openai.com/news/rss.xml",
       siteUrl: "https://openai.com/news/",
+      layer: "features",
+      lab: true,
     },
     {
       id: "google-ai",
@@ -361,6 +255,8 @@
       label: "Google AI Blog",
       url: "https://blog.google/technology/ai/rss/",
       siteUrl: "https://blog.google/technology/ai/",
+      layer: "features",
+      lab: true,
     },
     {
       id: "meta-ai",
@@ -368,6 +264,7 @@
       label: "Meta Engineering (AI/ML)",
       url: "https://engineering.fb.com/category/ml-applications/feed/",
       siteUrl: "https://engineering.fb.com/category/ml-applications/",
+      layer: "infrastructure",
     },
     {
       id: "nvidia",
@@ -375,8 +272,155 @@
       label: "NVIDIA Technical Blog",
       url: "https://developer.nvidia.com/blog/feed/",
       siteUrl: "https://developer.nvidia.com/blog/",
+      layer: "infrastructure",
+    },
+    {
+      id: "mistral",
+      name: "Mistral",
+      label: "Mistral AI News",
+      url: "https://mistral.ai/news/rss",
+      siteUrl: "https://mistral.ai/news",
+      layer: "features",
+      lab: true,
+    },
+    {
+      id: "techcrunch-ai",
+      name: "TechCrunch",
+      label: "TechCrunch AI",
+      url: "https://techcrunch.com/category/artificial-intelligence/feed/",
+      siteUrl: "https://techcrunch.com/category/artificial-intelligence/",
+      layer: "perspectives",
+    },
+    {
+      id: "crunchbase",
+      name: "Crunchbase News",
+      label: "Crunchbase News",
+      url: "https://news.crunchbase.com/feed/",
+      siteUrl: "https://news.crunchbase.com/",
+      layer: "funding",
+      focused: true,
+    },
+    {
+      id: "latent-space",
+      name: "Latent Space",
+      label: "Latent Space",
+      url: "https://latent.space/feed",
+      siteUrl: "https://latent.space/",
+      layer: "perspectives",
+      focused: true,
     },
   ];
+
+  const FEEDS_BY_ID = Object.fromEntries(FEEDS.map((feed) => [feed.id, feed]));
+
+  function plainTitle(title) {
+    return String(title || "")
+      .replace(/[\u2010-\u2015]/g, "-")
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/^\[[^\]]+\]\s*/, "")
+      .trim();
+  }
+
+  function isModelLaunch(title) {
+    return !/^(?:how\b|mistral (?!\w* ?\d))/i.test(title) && MODEL_LAUNCH.some((re) => re.test(title));
+  }
+
+  function classifyLayer(item) {
+    const title = plainTitle(item.title);
+    const feed = FEEDS_BY_ID[item.sourceId];
+    if (isModelLaunch(title)) {
+      return "models";
+    }
+    const prior = feed && feed.focused ? STRONG_PRIOR : SOURCE_PRIOR;
+    if (DEAL.test(title) && !(feed && feed.focused)) {
+      return "funding";
+    }
+    let best = feed ? feed.layer : "perspectives";
+    let bestScore = 0;
+    for (const layer of LAYERS) {
+      const rule = LAYER_RULES[layer.id];
+      const score =
+        (rule ? countMatches(title, rule) * 2 + Math.min(2, countMatches(item.excerpt, rule)) * 0.5 : 0) +
+        (feed && feed.layer === layer.id ? prior : 0);
+      if (score > bestScore) {
+        best = layer.id;
+        bestScore = score;
+      }
+    }
+    return best;
+  }
+
+  // Named models in a title ("gpt-6.3", "gemini titanium"), used to link coverage across sources.
+  function namedModels(title) {
+    const re = new RegExp(`\\b(${MODEL_NAME})[- ]?((?:[A-Z]\\w+|\\d[\\w.]*))?`, "gi");
+    const names = new Set();
+    for (const match of plainTitle(title).matchAll(re)) {
+      const suffix = match[2] && /^[A-Z\d]/.test(match[2]) ? match[2].replace(/\.$/, "") : "";
+      const compound = /gemma$|stral$/i.test(match[1]) && match[1].length > 7;
+      if (suffix || compound) {
+        names.add(`${match[1]} ${suffix}`.trim().toLowerCase());
+      }
+    }
+    return names;
+  }
+
+  // Collapse the same headline from several feeds, assign layer + topics, and score for lead position.
+  function buildBriefing(items) {
+    const now = Date.now();
+    const byTitle = new Map();
+    const stories = [];
+    for (const item of items) {
+      const key = plainTitle(item.title).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      const known = byTitle.get(key);
+      if (known && Math.abs(known.timestamp - item.timestamp) < 7 * DAY_MS) {
+        if (known.sourceId !== item.sourceId && !known.alsoIn.some((o) => o.sourceId === item.sourceId)) {
+          known.alsoIn.push(item);
+        }
+        continue;
+      }
+      const topics = classifyPostCategories(item);
+      const story = {
+        ...item,
+        title: item.title.replace(/^\[[^\]]+\]\s*/, "") || item.title,
+        categories: topics,
+        primaryCategory: topics[0],
+        layer: classifyLayer(item),
+        alsoIn: [],
+      };
+      byTitle.set(key, story);
+      stories.push(story);
+    }
+
+    const mentions = new Map();
+    for (const story of stories) {
+      story.names = namedModels(story.title);
+      for (const name of story.names) {
+        mentions.set(name, [...(mentions.get(name) || []), story]);
+      }
+    }
+    for (const story of stories) {
+      const seen = new Set([story.sourceId, ...story.alsoIn.map((o) => o.sourceId)]);
+      story.related = [];
+      for (const name of story.names) {
+        for (const other of mentions.get(name)) {
+          if (!seen.has(other.sourceId) && Math.abs(other.timestamp - story.timestamp) < 10 * DAY_MS) {
+            seen.add(other.sourceId);
+            story.related.push(other);
+          }
+        }
+      }
+      const layer = LAYERS.find((l) => l.id === story.layer);
+      const feed = FEEDS_BY_ID[story.sourceId];
+      const ageDays = Math.max(0, (now - story.timestamp) / DAY_MS);
+      story.score =
+        layer.leadWeight +
+        (feed && feed.lab ? 10 : 0) +
+        (/^(introducing|announcing|meet)\b/i.test(story.title) ? 6 : 0) +
+        (story.alsoIn.length + story.related.length) * 6 -
+        ageDays * 2.5;
+    }
+    return stories;
+  }
 
   function collapseWhitespace(value) {
     return String(value || "").replace(/\s+/g, " ").trim();
@@ -765,75 +809,24 @@
     }
   }
 
-  function createWarningContent(failed) {
-    const fragment = document.createDocumentFragment();
-    const label = failed.length === 1 ? "feed" : "feeds";
-    const names = failed.map((entry) => entry.name).join(", ");
-
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("width", "14");
-    svg.setAttribute("height", "14");
-    svg.setAttribute("class", "warning-icon");
-    svg.setAttribute("aria-hidden", "true");
-
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "currentColor");
-    path.setAttribute("stroke-width", "2");
-    path.setAttribute("stroke-linecap", "round");
-    path.setAttribute("stroke-linejoin", "round");
-    path.setAttribute(
-      "d",
-      "M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"
-    );
-    svg.appendChild(path);
-
-    const msg = document.createElement("span");
-    msg.textContent = `Couldn't load ${failed.length} ${label}: ${names}`;
-
-    fragment.appendChild(svg);
-    fragment.appendChild(msg);
-    return fragment;
-  }
-
-  function createSourceBadge(sourceId, sourceName) {
-    const badge = document.createElement("span");
-    badge.className = "source-badge";
-    badge.dataset.source = sourceId;
-
-    const dot = document.createElement("span");
-    dot.className = "source-dot";
-    dot.setAttribute("aria-hidden", "true");
-    badge.appendChild(dot);
-
-    const label = document.createElement("span");
-    label.textContent = sourceName;
-    badge.appendChild(label);
-
-    return badge;
-  }
-
   window.FrontierFeeds = Object.freeze({
     CACHE_KEY,
     CACHE_TTL_MS,
     FETCH_TIMEOUT_MS,
     FEEDS,
     CATEGORIES,
-    TREND_TOPICS: CATEGORIES,
+    LAYERS,
     fetchFeed,
     fetchAllFeeds,
     parseFeedXml,
     classifyPostCategories,
-    classifyPostTrends: classifyPostCategories,
-    analyzeTrends,
+    classifyLayer,
+    buildBriefing,
     sanitizeHttpUrl,
     formatRelativeDate,
     formatStatusTimestamp,
     readCache,
     writeCache,
     onCacheChanged,
-    createWarningContent,
-    createSourceBadge,
   });
 })();

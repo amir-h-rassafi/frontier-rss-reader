@@ -2,1078 +2,389 @@
 
 (() => {
   const FF = window.FrontierFeeds;
-  const SKELETON_COUNT = 8;
-  const POSTS_PER_SOURCE = 6;
-  const POSTS_PER_CATEGORY = 6;
-  const VIEW_KEY = "frontierAiNewTabView";
-  const DAY_MS = 24 * 60 * 60 * 1000;
+  const UI = window.FrontierUI;
+  const { el } = UI;
+  const LIST_STEP = 40;
+  const QUICK_TITLES = 5;
+  const RANGE_KEY = "frontierRange";
+  const LAYER_LABELS = Object.fromEntries(FF.LAYERS.map((l) => [l.id, l.label]));
+  const TOPICS = Object.fromEntries(FF.CATEGORIES.map((c) => [c.id, c]));
 
   const state = {
-    items: [],
-    failedFeeds: [],
-    lastUpdated: 0,
-    selectedSource: "all",
-    selectedCategory: "all",
-    searchQuery: "",
-    view: "stream",
-    isLoading: false,
-    analysis: { categories: [], trends: [], categoryMap: {}, trendMap: {}, spotlight: [] },
+    stories: [],
+    failed: [],
+    updated: 0,
+    loading: false,
+    layer: "all",
+    topic: "all",
+    query: "",
+    days: 7,
+    limit: LIST_STEP,
+    since: UI.visitBaseline(),
   };
+  const $ = (id) => document.getElementById(id);
 
-  let dom = {};
-
-  function updateClock() {
-    const now = new Date();
-    dom.clockTime.textContent = now.toLocaleTimeString(undefined, {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    dom.clockDate.textContent = now.toLocaleDateString(undefined, {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    });
+  function inRange() {
+    const floor = state.days ? Date.now() - state.days * UI.DAY_MS : 0;
+    return state.stories.filter((s) => s.timestamp >= floor);
   }
 
-  function loadViewPref() {
-    try {
-      const saved = localStorage.getItem(VIEW_KEY);
-      if (saved === "source" || saved === "category" || saved === "stream") {
-        state.view = saved;
-      }
-    } catch {
-      // Ignore storage errors.
-    }
+  function rows(stories, options = {}) {
+    return stories.map((s) => UI.storyRow(s, { since: state.since, query: state.query, ...options }));
   }
 
-  function saveViewPref(view) {
-    try {
-      localStorage.setItem(VIEW_KEY, view);
-    } catch {
-      // Ignore storage errors.
-    }
+  function topStory(stories) {
+    return stories.reduce((best, s) => (!best || s.score > best.score ? s : best), null);
   }
 
-  function populateSourceFilter() {
-    const fragment = document.createDocumentFragment();
-    for (const feed of FF.FEEDS) {
-      const option = document.createElement("option");
-      option.value = feed.id;
-      option.textContent = feed.label;
-      fragment.appendChild(option);
-    }
-    dom.sourceFilter.appendChild(fragment);
+  function openLayer(id) {
+    state.layer = id;
+    state.topic = "all";
+    clearFind();
+    render();
+    toNews();
   }
 
-  function populateSkeletons() {
-    const fragment = document.createDocumentFragment();
-    for (let i = 0; i < SKELETON_COUNT; i += 1) {
-      const row = document.createElement("div");
-      row.className = "skeleton-row";
-      const t = document.createElement("div");
-      t.className = "skel skel-title";
-      const l = document.createElement("div");
-      l.className = "skel skel-line";
-      row.appendChild(t);
-      row.appendChild(l);
-      fragment.appendChild(row);
-    }
-    dom.skeletonList.appendChild(fragment);
+  function toNews() {
+    $("news").scrollIntoView();
   }
 
-  function updateSearchKbd() {
-    const isFocused = document.activeElement === dom.searchInput;
-    dom.searchKbd.hidden = isFocused || dom.searchInput.value.length > 0;
+  function clearFind() {
+    state.query = "";
+    state.showFound = false;
+    $("find").value = "";
   }
 
-  function updateWebSearchState() {
-    dom.webSearchForm.classList.toggle("has-query", dom.webSearchInput.value.trim().length > 0);
-  }
-
-  function runWebSearch(rawQuery, openInNewTab) {
-    const query = rawQuery.trim();
-    if (!query) {
-      dom.webSearchInput.focus();
+  function searchWeb(newTab) {
+    const text = $("find").value.trim();
+    if (!text) {
+      $("find").focus();
       return;
     }
-    const disposition = openInNewTab ? "NEW_TAB" : "CURRENT_TAB";
-    if (typeof chrome !== "undefined" && chrome.search && typeof chrome.search.query === "function") {
-      chrome.search.query({ text: query, disposition });
-      return;
-    }
-    const url = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
-    if (openInNewTab) {
-      window.open(url, "_blank", "noopener,noreferrer");
-    } else {
-      window.location.href = url;
+    if (typeof chrome !== "undefined" && chrome.search) {
+      chrome.search.query({ text, disposition: newTab ? "NEW_TAB" : "CURRENT_TAB" });
     }
   }
 
-  function updateViewButtons() {
-    const isStream = state.view === "stream";
-    const isCategory = state.view === "category";
-    const isSource = state.view === "source";
-    dom.viewStreamBtn.classList.toggle("is-active", isStream);
-    dom.viewStreamBtn.setAttribute("aria-selected", String(isStream));
-    dom.viewCategoryBtn.classList.toggle("is-active", isCategory);
-    dom.viewCategoryBtn.setAttribute("aria-selected", String(isCategory));
-    dom.viewSourceBtn.classList.toggle("is-active", isSource);
-    dom.viewSourceBtn.setAttribute("aria-selected", String(isSource));
-  }
-
-  function setLoadingState(loading) {
-    state.isLoading = loading;
-    dom.refreshBtn.disabled = loading;
-    dom.refreshBtn.classList.toggle("is-loading", loading);
-    dom.statusDot.classList.toggle("is-live", !loading && state.lastUpdated > 0);
-    dom.statusText.textContent = loading
-      ? state.items.length > 0
-        ? "Refreshing feeds…"
-        : "Loading feeds…"
-      : FF.formatStatusTimestamp(state.lastUpdated);
-  }
-
-  function renderWarnings() {
-    dom.warningBanner.textContent = "";
-    if (!state.failedFeeds || state.failedFeeds.length === 0) {
-      dom.warningBanner.hidden = true;
-      dom.warningBanner.title = "";
-      return;
+  function renderTabs(stories) {
+    const tab = (id, label, count) =>
+      el(
+        "button",
+        { class: "tab", type: "button", "data-layer": id, "aria-pressed": !state.showFound && state.layer === id, onclick: () => openLayer(id) },
+        label,
+        count === undefined ? null : el("span", {}, String(count))
+      );
+    const focused = document.activeElement && document.activeElement.dataset.layer;
+    $("tabs").replaceChildren(
+      tab("all", "Briefing"),
+      ...FF.LAYERS.map((l) => tab(l.id, l.label, stories.filter((s) => s.layer === l.id).length))
+    );
+    if (focused) {
+      $("tabs").querySelector(`[data-layer="${focused}"]`).focus();
     }
-    dom.warningBanner.appendChild(FF.createWarningContent(state.failedFeeds));
-    dom.warningBanner.title = state.failedFeeds
-      .map((entry) => `${entry.name}: ${entry.error}`)
-      .join("\n");
-    dom.warningBanner.hidden = false;
   }
 
-  function buildSparkline(buckets) {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 34 14");
-    svg.setAttribute("class", "sparkline");
-    svg.setAttribute("aria-hidden", "true");
-
-    const max = Math.max(1, ...buckets);
-    const points = buckets.map((val, idx) => {
-      const x = Math.round((idx / (buckets.length - 1)) * 30 + 2);
-      const y = Math.round(12 - (val / max) * 10);
-      return `${x},${y}`;
-    });
-
-    const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-    line.setAttribute("fill", "none");
-    line.setAttribute("stroke", "currentColor");
-    line.setAttribute("stroke-width", "1.7");
-    line.setAttribute("stroke-linecap", "round");
-    line.setAttribute("stroke-linejoin", "round");
-    line.setAttribute("points", points.join(" "));
-    svg.appendChild(line);
-
-    const lastPt = points[points.length - 1].split(",");
-    const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    dot.setAttribute("cx", lastPt[0]);
-    dot.setAttribute("cy", lastPt[1]);
-    dot.setAttribute("r", "1.8");
-    dot.setAttribute("fill", "currentColor");
-    svg.appendChild(dot);
-
-    return svg;
+  function storyLink(story, className) {
+    const props = { class: className, href: FF.sanitizeHttpUrl(story.link), target: "_blank", rel: "noopener noreferrer", title: story.title };
+    return el("a", props, UI.unbroken(story.title));
   }
 
-  function buildDotCluster(sourceIds) {
-    const cluster = document.createElement("span");
-    cluster.className = "dot-cluster";
-    cluster.setAttribute("aria-hidden", "true");
-    for (const sid of sourceIds.slice(0, 4)) {
-      const d = document.createElement("span");
-      d.className = "mini-dot";
-      d.dataset.source = sid;
-      cluster.appendChild(d);
+  // The drawing only changes when the stories do, so filters and typing leave it alone.
+  function renderHorizon() {
+    if (state.drawn !== state.stories) {
+      state.drawn = state.stories;
+      $("horizon").replaceChildren(window.FrontierTerrain.create(state.stories, FF.LAYERS, state.since, openLayer));
     }
-    return cluster;
   }
 
-  function selectCategory(categoryId) {
-    if (categoryId === "all") {
-      state.selectedCategory = "all";
-    } else {
-      state.selectedCategory = state.selectedCategory === categoryId ? "all" : categoryId;
+  function renderGlance(stories) {
+    const fresh = state.stories.filter((s) => s.timestamp > state.since).length;
+    const lead = topStory(stories);
+    $("glance").hidden = !lead;
+    // Keep its space while results cover it, so the horizon stays still.
+    $("glance").style.visibility = state.query ? "hidden" : "";
+    if (lead) {
+      $("glance").replaceChildren(
+        el("strong", { class: fresh ? "is-fresh" : "" }, fresh ? `${fresh} new` : "News"),
+        el("span", {}, UI.unbroken(lead.title)),
+        el("span", { "aria-hidden": "true" }, "\u2193")
+      );
     }
-    renderTrendStrip();
-    renderActiveTrendBar();
-    renderSpotlight();
-    renderContent();
   }
 
-  function clearAllFilters() {
-    state.selectedSource = "all";
-    state.selectedCategory = "all";
-    state.searchQuery = "";
-    dom.sourceFilter.value = "all";
-    dom.searchInput.value = "";
-    updateSearchKbd();
-    renderTrendStrip();
-    renderActiveTrendBar();
-    renderSpotlight();
-    renderContent();
+  // A few matching titles under the search box; the rest of the desk stays put.
+  function renderQuick() {
+    const found = state.query ? state.stories.filter((s) => UI.matches(s, state.query)) : [];
+    const inTitle = (s) => UI.searchable(s.title).includes(state.query);
+    found.sort((a, b) => inTitle(b) - inTitle(a) || b.timestamp - a.timestamp);
+    $("quick").hidden = !found.length;
+    $("quick").replaceChildren(
+      ...rows(found.slice(0, QUICK_TITLES)),
+      found.length > QUICK_TITLES ? el("button", { class: "more", type: "button", onclick: showAllFound }, `All ${found.length} matching stories`) : ""
+    );
   }
 
-  function renderTrendStrip() {
-    const categories = state.analysis.categories || [];
-    dom.trendStrip.textContent = "";
+  function showAllFound() {
+    state.showFound = true;
+    render();
+    toNews();
+  }
 
-    if (categories.length === 0) {
-      dom.trendStripSection.hidden = true;
-      return;
-    }
+  function box(layer, story, count, isLead = false) {
+    return el(
+      "article",
+      { class: isLead ? "box is-lead" : "box" },
+      el(
+        "button",
+        { class: "box-layer", type: "button", title: `Open ${layer.label}`, onclick: () => openLayer(layer.id) },
+        el("span", {}, layer.label),
+        count ? el("span", { class: "box-count" }, String(count)) : null
+      ),
+      el("h2", {}, storyLink(story, "box-title")),
+      isLead && story.excerpt ? el("p", { class: "box-excerpt" }, story.excerpt) : null,
+      el("p", { class: "box-meta" }, `${story.sourceName}, `, UI.timeNode(story.timestamp))
+    );
+  }
 
-    const fragment = document.createDocumentFragment();
+  function layerBlock(layer, side, body) {
+    return el(
+      "section",
+      { class: "split layer" },
+      el("div", { class: "layer-head" }, el("h2", {}, layer.label), el("p", {}, layer.description), side),
+      el("div", {}, ...body)
+    );
+  }
 
-    const allBtn = document.createElement("button");
-    allBtn.type = "button";
-    allBtn.className = `trend-pill${state.selectedCategory === "all" ? " is-active" : ""}`;
-    allBtn.dataset.categoryId = "all";
-    allBtn.setAttribute("aria-pressed", String(state.selectedCategory === "all"));
-
-    const allName = document.createElement("span");
-    allName.textContent = "All";
-    allBtn.appendChild(allName);
-
-    const allMeta = document.createElement("span");
-    allMeta.className = "trend-pill-meta";
-    allMeta.textContent = `${state.items.length}`;
-    allBtn.appendChild(allMeta);
-
-    allBtn.addEventListener("click", () => selectCategory("all"));
-    fragment.appendChild(allBtn);
-
-    for (const cat of categories) {
-      const isActive = state.selectedCategory === cat.id;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `trend-pill${isActive ? " is-active" : ""}${cat.fallback ? " is-fallback" : ""}`;
-      btn.dataset.categoryId = cat.id;
-      btn.setAttribute("aria-pressed", String(isActive));
-
-      const labCount = cat.recentSources.length || cat.displaySources.length;
-      btn.title = cat.fallback
-        ? `${cat.description} · ${cat.totalCount} posts`
-        : `${cat.description} · ${labCount} ${labCount === 1 ? "lab" : "labs"} · ${cat.totalCount} posts`;
-
-      const name = document.createElement("span");
-      name.textContent = cat.label;
-      btn.appendChild(name);
-
-      if (!cat.fallback) {
-        btn.appendChild(buildSparkline(cat.buckets));
+  // The lead story and one box per layer. Below it: everything, newest first.
+  function renderBriefing(stories) {
+    const lead = topStory(stories);
+    const boxes = [box(FF.LAYERS.find((l) => l.id === lead.layer), lead, 0, true)];
+    for (const layer of FF.LAYERS) {
+      const current = stories.filter((s) => s.layer === layer.id);
+      const others = current.filter((s) => s !== lead);
+      // In a quiet week, a layer shows its latest earlier story; the date shows its age.
+      const story = topStory(others) || state.stories.find((s) => s.layer === layer.id && s !== lead);
+      if (story) {
+        boxes.push(box(layer, story, current.length));
       }
-
-      const meta = document.createElement("span");
-      meta.className = "trend-pill-meta";
-      meta.textContent = `${cat.totalCount}`;
-      btn.appendChild(meta);
-
-      btn.addEventListener("click", () => selectCategory(cat.id));
-      fragment.appendChild(btn);
     }
-
-    dom.trendStrip.appendChild(fragment);
-    dom.trendStripSection.hidden = false;
+    const fresh = stories.filter((s) => s.timestamp > state.since).length;
+    const shown = stories.slice(0, state.limit);
+    return [
+      el("section", { class: "boxes", "aria-label": "Top stories" }, ...boxes),
+      el(
+        "section",
+        { class: "listing" },
+        el(
+          "div",
+          { class: "listing-head" },
+          el("h2", {}, "All stories"),
+          fresh ? el("p", {}, `${fresh} new since your last visit`) : null
+        ),
+        ...calendar(shown),
+        stories.length > shown.length
+          ? el(
+              "button",
+              {
+                class: "more",
+                type: "button",
+                onclick: () => {
+                  state.limit += LIST_STEP;
+                  render();
+                },
+              },
+              `Show ${Math.min(LIST_STEP, stories.length - shown.length)} more`
+            )
+          : null
+      ),
+    ];
   }
 
-  function renderActiveTrendBar() {
-    dom.activeTrendBar.textContent = "";
-    if (state.selectedCategory === "all") {
-      dom.activeTrendBar.hidden = true;
-      return;
-    }
-    const cat = state.analysis.categoryMap[state.selectedCategory];
-    if (!cat) {
-      dom.activeTrendBar.hidden = true;
-      return;
-    }
-
-    const info = document.createElement("div");
-    info.className = "active-trend-info";
-
-    const strong = document.createElement("strong");
-    strong.textContent = cat.label;
-    info.appendChild(strong);
-
-    if (cat.description) {
-      const desc = document.createElement("span");
-      desc.className = "active-trend-desc";
-      desc.textContent = cat.description;
-      info.appendChild(desc);
-    }
-
-    info.appendChild(buildDotCluster(cat.displaySources));
-
-    const stats = document.createElement("span");
-    const labs = cat.recentSources.length || cat.displaySources.length;
-    stats.textContent = `${labs} ${labs === 1 ? "source" : "sources"} · ${cat.recent14d} in 14d · ${cat.totalCount} total`;
-    info.appendChild(stats);
-
-    const clearBtn = document.createElement("button");
-    clearBtn.type = "button";
-    clearBtn.className = "active-trend-clear";
-    clearBtn.textContent = "Show all";
-    clearBtn.addEventListener("click", () => selectCategory("all"));
-
-    dom.activeTrendBar.appendChild(info);
-    dom.activeTrendBar.appendChild(clearBtn);
-    dom.activeTrendBar.hidden = false;
-  }
-
-  function renderSpotlight() {
-    const isFiltering =
-      state.selectedSource !== "all" ||
-      state.selectedCategory !== "all" ||
-      state.searchQuery.trim().length > 0;
-    const entries = state.analysis.spotlight;
-
-    if (isFiltering || state.view !== "stream" || entries.length === 0) {
-      dom.spotlightSection.hidden = true;
-      return;
-    }
-
-    dom.spotlightGrid.textContent = "";
-    const fragment = document.createDocumentFragment();
-
-    for (const entry of entries) {
-      const { item, trend } = entry;
-      const safeUrl = FF.sanitizeHttpUrl(item.link);
-      if (!safeUrl) {
-        continue;
-      }
-
-      const a = document.createElement("a");
-      a.className = "spotlight-item";
-      a.href = safeUrl;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-
-      const kicker = document.createElement("div");
-      kicker.className = "spotlight-kicker";
-
-      const kickerLeft = document.createElement("span");
-      kickerLeft.className = "spotlight-kicker-left";
-
-      if (trend) {
-        const label = document.createElement("span");
-        label.textContent = trend.label;
-        kickerLeft.appendChild(label);
-
-        if (trend.momentum === "Hot" || trend.momentum === "Rising") {
-          const tag = document.createElement("span");
-          tag.className = `momentum-tag ${trend.momentum === "Hot" ? "is-hot" : "is-rising"}`;
-          tag.textContent = trend.momentum;
-          kickerLeft.appendChild(tag);
-        }
-      } else {
-        const label = document.createElement("span");
-        label.textContent = "Featured";
-        kickerLeft.appendChild(label);
-      }
-
-      kicker.appendChild(kickerLeft);
-      if (trend && trend.displaySources.length > 0) {
-        kicker.appendChild(buildDotCluster(trend.displaySources));
-      }
-
-      const title = document.createElement("h2");
-      title.className = "spotlight-title";
-      title.textContent = item.title;
-
-      a.appendChild(kicker);
-      a.appendChild(title);
-
-      if (item.excerpt) {
-        const excerpt = document.createElement("p");
-        excerpt.className = "spotlight-excerpt";
-        excerpt.textContent = item.excerpt;
-        a.appendChild(excerpt);
-      }
-
-      const meta = document.createElement("div");
-      meta.className = "spotlight-meta";
-
-      const metaLeft = document.createElement("div");
-      metaLeft.className = "spotlight-meta-left";
-      metaLeft.appendChild(FF.createSourceBadge(item.sourceId, item.sourceName));
-
-      if (item.timestamp) {
-        const dateObj = new Date(item.timestamp);
-        const timeEl = document.createElement("time");
-        timeEl.className = "post-date";
-        timeEl.dateTime = dateObj.toISOString();
-        timeEl.title = dateObj.toLocaleString();
-        timeEl.textContent = FF.formatRelativeDate(item.timestamp);
-        metaLeft.appendChild(timeEl);
-      }
-
-      const arrow = document.createElement("span");
-      arrow.className = "external-arrow";
-      arrow.setAttribute("aria-hidden", "true");
-      arrow.textContent = "↗";
-
-      meta.appendChild(metaLeft);
-      meta.appendChild(arrow);
-      a.appendChild(meta);
-
-      fragment.appendChild(a);
-    }
-
-    dom.spotlightGrid.appendChild(fragment);
-    dom.spotlightSection.hidden = false;
-  }
-
-  function getFilteredItems() {
-    const query = state.searchQuery.trim().toLowerCase();
-    return state.items.filter((item) => {
-      if (state.selectedSource !== "all" && item.sourceId !== state.selectedSource) {
-        return false;
-      }
-      if (state.selectedCategory !== "all") {
-        const cats = item.categories || item.trends || [];
-        if (!cats.includes(state.selectedCategory)) {
-          return false;
-        }
-      }
-      if (query) {
-        const cats = item.categories || item.trends || [];
-        const catLabels = cats
-          .map((id) => (state.analysis.categoryMap[id] ? state.analysis.categoryMap[id].label : ""))
-          .join(" ");
-        const hay = `${item.title} ${item.excerpt || ""} ${catLabels}`.toLowerCase();
-        if (!hay.includes(query)) {
-          return false;
-        }
-      }
-      return true;
-    });
-  }
-
-  function getTimeBucketLabel(timestamp, now) {
-    if (!timestamp) {
-      return "Earlier";
-    }
-    const diff = now - timestamp;
-    if (diff < DAY_MS) {
+  function dayLabel(timestamp) {
+    const midnight = new Date().setHours(0, 0, 0, 0);
+    if (timestamp >= midnight) {
       return "Today";
     }
-    if (diff < 7 * DAY_MS) {
-      return "This Week";
+    if (timestamp >= midnight - UI.DAY_MS) {
+      return "Yesterday";
     }
-    if (diff < 30 * DAY_MS) {
-      return "This Month";
+    if (timestamp >= midnight - 6 * UI.DAY_MS) {
+      return new Date(timestamp).toLocaleDateString(undefined, { weekday: "long" });
     }
-    return "Earlier";
+    const date = new Date(timestamp);
+    if (date.getMonth() === new Date().getMonth() && date.getFullYear() === new Date().getFullYear()) {
+      return `Earlier in ${date.toLocaleDateString(undefined, { month: "long" })}`;
+    }
+    return date.toLocaleDateString(undefined, { month: "long", year: "numeric" });
   }
 
-  function renderEmptyState(message, showClearButton) {
-    dom.emptyState.textContent = "";
-    const text = document.createElement("p");
-    text.textContent = message;
-    text.style.margin = "0";
-    dom.emptyState.appendChild(text);
-
-    if (showClearButton) {
-      const clearBtn = document.createElement("button");
-      clearBtn.type = "button";
-      clearBtn.className = "clear-filters-btn";
-      clearBtn.textContent = "Clear filters";
-      clearBtn.addEventListener("click", () => {
-        clearAllFilters();
-        dom.searchInput.focus();
-      });
-      dom.emptyState.appendChild(clearBtn);
+  function byDay(stories) {
+    const out = [];
+    let current = "";
+    for (const story of stories) {
+      const label = dayLabel(story.timestamp);
+      if (label !== current) {
+        current = label;
+        out.push(el("h3", { class: "when" }, label));
+      }
+      out.push(...rows([story]));
     }
-
-    dom.emptyState.hidden = false;
+    return out;
   }
 
-  function renderStreamView(filtered) {
-    dom.streamList.textContent = "";
-    const now = Date.now();
-    const order = ["Today", "This Week", "This Month", "Earlier"];
-    const groups = { Today: [], "This Week": [], "This Month": [], Earlier: [] };
-
-    for (const item of filtered) {
-      groups[getTimeBucketLabel(item.timestamp, now)].push(item);
+  // The full listing, one block per calendar day.
+  function calendar(stories) {
+    const days = new Map();
+    for (const story of stories) {
+      const key = new Date(story.timestamp).toDateString();
+      days.set(key, [...(days.get(key) || []), story]);
     }
-
-    const fragment = document.createDocumentFragment();
-    for (const bucketName of order) {
-      const list = groups[bucketName];
-      if (list.length === 0) {
-        continue;
-      }
-
-      const header = document.createElement("div");
-      header.className = "time-group-header";
-      const titleSpan = document.createElement("span");
-      titleSpan.textContent = bucketName;
-      const countSpan = document.createElement("span");
-      countSpan.className = "time-group-count";
-      countSpan.textContent = `${list.length}`;
-      header.appendChild(titleSpan);
-      header.appendChild(countSpan);
-      fragment.appendChild(header);
-
-      for (const item of list) {
-        const safeUrl = FF.sanitizeHttpUrl(item.link);
-        if (!safeUrl) {
-          continue;
-        }
-
-        const row = document.createElement("article");
-        row.className = "stream-row";
-
-        const mainLink = document.createElement("a");
-        mainLink.className = "row-main";
-        mainLink.href = safeUrl;
-        mainLink.target = "_blank";
-        mainLink.rel = "noopener noreferrer";
-
-        const rowTitle = document.createElement("div");
-        rowTitle.className = "row-title";
-        rowTitle.textContent = item.title;
-        mainLink.appendChild(rowTitle);
-
-        if (item.excerpt) {
-          const rowExcerpt = document.createElement("div");
-          rowExcerpt.className = "row-excerpt";
-          rowExcerpt.textContent = item.excerpt;
-          mainLink.appendChild(rowExcerpt);
-        }
-
-        const aside = document.createElement("div");
-        aside.className = "row-aside";
-
-        const primaryCatId = item.primaryCategory || (item.categories && item.categories[0]);
-        if (primaryCatId) {
-          const cat = state.analysis.categoryMap[primaryCatId];
-          if (cat) {
-            const catWrap = document.createElement("div");
-            catWrap.className = "row-trends";
-            const chip = document.createElement("button");
-            chip.type = "button";
-            chip.className = `trend-chip${state.selectedCategory === primaryCatId ? " is-active" : ""}`;
-            chip.textContent = cat.shortLabel || cat.label;
-            chip.title = `Filter by category: ${cat.label}`;
-            chip.addEventListener("click", () => selectCategory(primaryCatId));
-            catWrap.appendChild(chip);
-            aside.appendChild(catWrap);
-          }
-        }
-
-        aside.appendChild(FF.createSourceBadge(item.sourceId, item.sourceName));
-
-        if (item.timestamp) {
-          const dateObj = new Date(item.timestamp);
-          const timeEl = document.createElement("time");
-          timeEl.className = "post-date";
-          timeEl.dateTime = dateObj.toISOString();
-          timeEl.title = dateObj.toLocaleString();
-          timeEl.textContent = FF.formatRelativeDate(item.timestamp);
-          aside.appendChild(timeEl);
-        }
-
-        const arrow = document.createElement("span");
-        arrow.className = "external-arrow";
-        arrow.setAttribute("aria-hidden", "true");
-        arrow.textContent = "↗";
-        aside.appendChild(arrow);
-
-        row.appendChild(mainLink);
-        row.appendChild(aside);
-        fragment.appendChild(row);
-      }
-    }
-
-    dom.streamList.appendChild(fragment);
-    dom.streamList.hidden = false;
-    dom.categoryGroups.hidden = true;
-    dom.sourceGroups.hidden = true;
+    return [...days.values()].map((list) => {
+      const date = new Date(list[0].timestamp);
+      const name = `${date.toLocaleDateString(undefined, { weekday: "long" })}, ${date.toLocaleDateString(undefined, { month: "long" })}`;
+      return el(
+        "section",
+        { class: "split day" },
+        el("h3", { class: "day-date" }, el("strong", {}, String(date.getDate())), el("span", {}, name)),
+        el("div", {}, ...list.map((s) => rows([s], { layer: LAYER_LABELS[s.layer] })[0]))
+      );
+    });
   }
 
-  function renderByCategoryView(filtered) {
-    dom.categoryGroups.textContent = "";
-    const isSingle = state.selectedCategory !== "all";
-    dom.categoryGroups.classList.toggle("is-single", isSingle);
-
-    const categories = state.analysis.categories || [];
-    const fragment = document.createDocumentFragment();
-
-    for (const cat of categories) {
-      if (isSingle && state.selectedCategory !== cat.id) {
-        continue;
-      }
-
-      const list = filtered.filter((item) => {
-        if (isSingle) {
-          const cats = item.categories || [];
-          return cats.includes(cat.id);
-        }
-        return item.primaryCategory === cat.id;
-      });
-
-      if (list.length === 0) {
-        continue;
-      }
-
-      const section = document.createElement("article");
-      section.className = "category-group";
-
-      const head = document.createElement("div");
-      head.className = "category-group-head";
-
-      const titleWrap = document.createElement("div");
-      titleWrap.className = "category-group-heading";
-
-      const titleRow = document.createElement("div");
-      titleRow.className = "category-group-title-row";
-
-      const h2 = document.createElement("h2");
-      h2.className = "category-group-title";
-      h2.textContent = cat.label;
-      titleRow.appendChild(h2);
-
-      if (!cat.fallback && (cat.momentum === "Hot" || cat.momentum === "Rising")) {
-        const tag = document.createElement("span");
-        tag.className = `momentum-tag ${cat.momentum === "Hot" ? "is-hot" : "is-rising"}`;
-        tag.textContent = cat.momentum;
-        titleRow.appendChild(tag);
-      }
-
-      if (cat.displaySources.length > 0) {
-        titleRow.appendChild(buildDotCluster(cat.displaySources));
-      }
-
-      titleWrap.appendChild(titleRow);
-
-      if (cat.description) {
-        const desc = document.createElement("p");
-        desc.className = "category-group-desc";
-        desc.textContent = cat.description;
-        titleWrap.appendChild(desc);
-      }
-
-      const allBtn = document.createElement("button");
-      allBtn.type = "button";
-      allBtn.className = "category-group-all-btn";
-      allBtn.textContent = `View all ${cat.totalCount} →`;
-      allBtn.addEventListener("click", () => {
-        state.selectedCategory = cat.id;
-        state.view = "stream";
-        saveViewPref("stream");
-        updateViewButtons();
-        renderTrendStrip();
-        renderActiveTrendBar();
-        renderSpotlight();
-        renderContent();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-
-      head.appendChild(titleWrap);
-      head.appendChild(allBtn);
-
-      const ul = document.createElement("ul");
-      ul.className = "category-group-list";
-
-      const visible = isSingle ? list : list.slice(0, POSTS_PER_CATEGORY);
-      for (const item of visible) {
-        const safeUrl = FF.sanitizeHttpUrl(item.link);
-        if (!safeUrl) {
-          continue;
-        }
-        const li = document.createElement("li");
-        li.className = "category-group-item";
-
-        const a = document.createElement("a");
-        a.href = safeUrl;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-
-        const titleSpan = document.createElement("span");
-        titleSpan.className = "group-item-title";
-        titleSpan.textContent = item.title;
-        a.appendChild(titleSpan);
-
-        const meta = document.createElement("span");
-        meta.className = "category-item-meta";
-
-        const dotWrap = document.createElement("span");
-        dotWrap.className = "category-item-source";
-        dotWrap.dataset.source = item.sourceId;
-
-        const dot = document.createElement("span");
-        dot.className = "source-dot";
-        dot.setAttribute("aria-hidden", "true");
-        dotWrap.appendChild(dot);
-
-        const srcName = document.createElement("span");
-        srcName.textContent = item.sourceName;
-        dotWrap.appendChild(srcName);
-
-        meta.appendChild(dotWrap);
-
-        if (item.timestamp) {
-          const dateObj = new Date(item.timestamp);
-          const timeEl = document.createElement("time");
-          timeEl.className = "post-date";
-          timeEl.dateTime = dateObj.toISOString();
-          timeEl.title = dateObj.toLocaleString();
-          timeEl.textContent = FF.formatRelativeDate(item.timestamp);
-          meta.appendChild(timeEl);
-        }
-
-        a.appendChild(meta);
-        li.appendChild(a);
-        ul.appendChild(li);
-      }
-
-      section.appendChild(head);
-      section.appendChild(ul);
-      fragment.appendChild(section);
+  function renderLayer(stories) {
+    const layer = FF.LAYERS.find((l) => l.id === state.layer);
+    const list = stories.filter((s) => s.layer === layer.id);
+    const topicButton = (id, label, count) =>
+      el(
+        "button",
+        {
+          type: "button",
+          "aria-pressed": state.topic === id,
+          onclick: () => {
+            state.topic = id;
+            render();
+          },
+        },
+        label,
+        el("span", {}, String(count))
+      );
+    const counts = FF.CATEGORIES.map((c) => [c, list.filter((s) => s.categories.includes(c.id)).length]).filter(([, n]) => n);
+    if (state.topic !== "all" && !counts.some(([c]) => c.id === state.topic)) {
+      state.topic = "all";
     }
-
-    dom.categoryGroups.appendChild(fragment);
-    dom.categoryGroups.hidden = false;
-    dom.streamList.hidden = true;
-    dom.sourceGroups.hidden = true;
+    const side = el(
+      "div",
+      { class: "topics", role: "group", "aria-label": "Topics" },
+      topicButton("all", "All topics", list.length),
+      ...counts.map(([c, n]) => topicButton(c.id, TOPICS[c.id].shortLabel, n))
+    );
+    const shown = list.filter((s) => state.topic === "all" || s.categories.includes(state.topic));
+    return [layerBlock(layer, side, shown.length ? byDay(shown) : [el("p", { class: "note" }, "Nothing in this layer for the selected time range.")])];
   }
 
-  function renderBySourceView(filtered) {
-    dom.sourceGroups.textContent = "";
-    const bySource = {};
-    for (const item of filtered) {
-      if (!bySource[item.sourceId]) {
-        bySource[item.sourceId] = [];
-      }
-      bySource[item.sourceId].push(item);
-    }
-
-    const fragment = document.createDocumentFragment();
-    for (const feed of FF.FEEDS) {
-      if (state.selectedSource !== "all" && state.selectedSource !== feed.id) {
-        continue;
-      }
-      const list = bySource[feed.id] || [];
-      if (list.length === 0) {
-        continue;
-      }
-
-      const section = document.createElement("article");
-      section.className = "source-group";
-
-      const head = document.createElement("div");
-      head.className = "source-group-head";
-      head.appendChild(FF.createSourceBadge(feed.id, feed.name));
-
-      const siteUrl = FF.sanitizeHttpUrl(feed.siteUrl);
-      if (siteUrl) {
-        const visit = document.createElement("a");
-        visit.className = "source-group-link";
-        visit.href = siteUrl;
-        visit.target = "_blank";
-        visit.rel = "noopener noreferrer";
-        visit.textContent = "Visit site ↗";
-        head.appendChild(visit);
-      }
-
-      const ul = document.createElement("ul");
-      ul.className = "source-group-list";
-
-      for (const item of list.slice(0, POSTS_PER_SOURCE)) {
-        const safeUrl = FF.sanitizeHttpUrl(item.link);
-        if (!safeUrl) {
-          continue;
-        }
-        const li = document.createElement("li");
-        li.className = "source-group-item";
-
-        const a = document.createElement("a");
-        a.href = safeUrl;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-
-        const titleSpan = document.createElement("span");
-        titleSpan.className = "group-item-title";
-        titleSpan.textContent = item.title;
-        a.appendChild(titleSpan);
-
-        if (item.timestamp) {
-          const dateObj = new Date(item.timestamp);
-          const timeEl = document.createElement("time");
-          timeEl.className = "post-date";
-          timeEl.dateTime = dateObj.toISOString();
-          timeEl.title = dateObj.toLocaleString();
-          timeEl.textContent = FF.formatRelativeDate(item.timestamp);
-          a.appendChild(timeEl);
-        }
-
-        li.appendChild(a);
-        ul.appendChild(li);
-      }
-
-      section.appendChild(head);
-      section.appendChild(ul);
-      fragment.appendChild(section);
-    }
-
-    dom.sourceGroups.appendChild(fragment);
-    dom.sourceGroups.hidden = false;
-    dom.categoryGroups.hidden = true;
-    dom.streamList.hidden = true;
+  function renderFind() {
+    const found = state.stories.filter((s) => UI.matches(s, state.query));
+    const web = el(
+      "button",
+      { class: "web", type: "button", onclick: (e) => searchWeb(e.metaKey || e.ctrlKey) },
+      `Search the web for “${$("find").value.trim()}”`,
+      el("kbd", { "aria-hidden": "true" }, "Enter")
+    );
+    const blocks = FF.LAYERS.map((layer) => [layer, found.filter((s) => s.layer === layer.id)])
+      .filter(([, list]) => list.length)
+      .map(([layer, list]) => layerBlock({ label: layer.label, description: `${list.length} found, all time` }, null, rows(list)));
+    return [web, ...(blocks.length ? blocks : [el("p", { class: "note" }, "No titles match. Press Enter to search the web instead.")])];
   }
 
-  function renderContent() {
-    const filtered = getFilteredItems();
-    const total = state.items.length;
-    const shown = filtered.length;
-    const isFiltered =
-      state.selectedSource !== "all" ||
-      state.selectedCategory !== "all" ||
-      state.searchQuery.trim().length > 0;
+  function renderFooter() {
+    const down = new Map(state.failed.map((f) => [f.id, f.error]));
+    $("sources").replaceChildren(
+      ...FF.FEEDS.map((feed) =>
+        el(
+          "button",
+          {
+            class: `quiet${down.has(feed.id) ? " is-down" : ""}`,
+            type: "button",
+            title: down.has(feed.id) ? `Couldn't load: ${down.get(feed.id)}` : `Find everything from ${feed.name}`,
+            onclick: () => {
+              $("find").value = feed.name;
+              state.query = feed.name.toLowerCase();
+              showAllFound();
+            },
+          },
+          feed.name
+        )
+      )
+    );
+  }
 
-    dom.countText.textContent = isFiltered
-      ? `${shown} of ${total} ${total === 1 ? "post" : "posts"}`
-      : `${total} ${total === 1 ? "post" : "posts"}`;
+  function render() {
+    const stories = inRange();
+    renderTabs(stories);
+    renderFooter();
+    renderHorizon();
+    renderGlance(stories);
+    renderQuick();
+    $("status").textContent =
+      UI.statusText(state) + (!state.loading && state.failed.length ? `, ${state.failed.length} sources failed` : "");
+    $("refresh").disabled = state.loading;
 
-    const showSkeleton = state.isLoading && total === 0;
-    dom.skeletonList.hidden = !showSkeleton;
-    if (showSkeleton) {
-      dom.streamList.hidden = true;
-      dom.categoryGroups.hidden = true;
-      dom.sourceGroups.hidden = true;
-      dom.emptyState.hidden = true;
-      return;
-    }
-
-    if (shown === 0) {
-      dom.streamList.textContent = "";
-      dom.categoryGroups.textContent = "";
-      dom.sourceGroups.textContent = "";
-      dom.streamList.hidden = true;
-      dom.categoryGroups.hidden = true;
-      dom.sourceGroups.hidden = true;
-      if (total === 0) {
-        renderEmptyState("No posts loaded. Check your connection and try refreshing.", false);
-      } else {
-        renderEmptyState("No posts match your current search or filter.", true);
-      }
-      return;
-    }
-
-    dom.emptyState.hidden = true;
-    if (state.view === "source") {
-      renderBySourceView(filtered);
-    } else if (state.view === "category") {
-      renderByCategoryView(filtered);
+    let content;
+    if (!state.stories.length) {
+      content = [el("p", { class: "note" }, state.loading ? "Gathering the latest from every source…" : "No stories loaded. Check your connection, then refresh.")];
+    } else if (state.query && state.showFound) {
+      content = renderFind();
+    } else if (state.layer !== "all") {
+      content = renderLayer(stories);
+    } else if (stories.length) {
+      content = renderBriefing(stories);
     } else {
-      renderStreamView(filtered);
+      content = [el("p", { class: "note" }, "Nothing published in this time range. Choose a longer one above.")];
     }
+    $("main").replaceChildren(...content);
   }
 
-  function applyCache(cache) {
-    state.items = cache.items;
-    state.failedFeeds = cache.failedFeeds;
-    state.lastUpdated = cache.timestamp;
-    state.analysis = FF.analyzeTrends(state.items);
-    dom.statusDot.classList.toggle("is-live", !state.isLoading && state.lastUpdated > 0);
-    dom.statusText.textContent = FF.formatStatusTimestamp(state.lastUpdated);
-    renderWarnings();
-    renderTrendStrip();
-    renderActiveTrendBar();
-    renderSpotlight();
-    renderContent();
-  }
-
-  async function refreshFeeds() {
-    if (state.isLoading) {
-      return;
-    }
-
-    setLoadingState(true);
-    renderContent();
-
+  function init() {
     try {
-      const { items, failedFeeds } = await FF.fetchAllFeeds();
-      if (items.length > 0) {
-        state.items = items;
-        state.failedFeeds = failedFeeds;
-        state.lastUpdated = Date.now();
-        state.analysis = FF.analyzeTrends(state.items);
-        await FF.writeCache({
-          timestamp: state.lastUpdated,
-          items: state.items,
-          failedFeeds: state.failedFeeds,
-        });
-      } else {
-        state.failedFeeds = failedFeeds;
-      }
-    } finally {
-      setLoadingState(false);
-      renderWarnings();
-      renderTrendStrip();
-      renderActiveTrendBar();
-      renderSpotlight();
-      renderContent();
+      const saved = localStorage.getItem(RANGE_KEY);
+      state.days = ["0", "1", "7", "30"].includes(saved) ? Number(saved) : 7;
+    } catch {
+      state.days = 7;
     }
-  }
-
-  async function init() {
-    dom = {
-      statusDot: document.getElementById("status-dot"),
-      statusText: document.getElementById("status-text"),
-      clockTime: document.getElementById("clock-time"),
-      clockDate: document.getElementById("clock-date"),
-      webSearchForm: document.getElementById("web-search-form"),
-      webSearchInput: document.getElementById("web-search-input"),
-      webSearchBtn: document.getElementById("web-search-btn"),
-      viewStreamBtn: document.getElementById("view-stream-btn"),
-      viewCategoryBtn: document.getElementById("view-category-btn"),
-      viewSourceBtn: document.getElementById("view-source-btn"),
-      refreshBtn: document.getElementById("refresh-btn"),
-      trendStripSection: document.getElementById("trend-strip-section"),
-      trendStrip: document.getElementById("trend-strip"),
-      warningBanner: document.getElementById("warning-banner"),
-      spotlightSection: document.getElementById("spotlight-section"),
-      spotlightGrid: document.getElementById("spotlight-grid"),
-      searchInput: document.getElementById("search-input"),
-      searchKbd: document.getElementById("search-kbd"),
-      sourceFilter: document.getElementById("source-filter"),
-      countText: document.getElementById("count-text"),
-      activeTrendBar: document.getElementById("active-trend-bar"),
-      skeletonList: document.getElementById("skeleton-list"),
-      streamList: document.getElementById("stream-list"),
-      categoryGroups: document.getElementById("category-groups"),
-      sourceGroups: document.getElementById("source-groups"),
-      emptyState: document.getElementById("empty-state"),
-    };
-
-    populateSourceFilter();
-    populateSkeletons();
-    loadViewPref();
-    updateViewButtons();
-    updateSearchKbd();
-    updateWebSearchState();
-    updateClock();
-    setInterval(updateClock, 30 * 1000);
-
-    dom.webSearchInput.addEventListener("input", updateWebSearchState);
-
-    dom.webSearchForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      runWebSearch(dom.webSearchInput.value, false);
-    });
-
-    dom.webSearchBtn.addEventListener("click", (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey) {
-        event.preventDefault();
-        runWebSearch(dom.webSearchInput.value, true);
+    $("range").value = String(state.days);
+    $("range").addEventListener("change", () => {
+      state.days = Number($("range").value);
+      try {
+        localStorage.setItem(RANGE_KEY, String(state.days));
+      } catch {
+        // The choice still applies to this tab.
       }
+      render();
     });
 
-    dom.webSearchInput.addEventListener("keydown", (event) => {
+    $("find").addEventListener("input", () => {
+      state.query = UI.searchable($("find").value.trim());
+      state.showFound = false;
+      render();
+    });
+    $("find-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      searchWeb(false);
+    });
+    $("find").addEventListener("keydown", (event) => {
       if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
-        runWebSearch(dom.webSearchInput.value, true);
-      } else if (event.key === "Escape") {
-        event.preventDefault();
-        if (dom.webSearchInput.value) {
-          dom.webSearchInput.value = "";
-          updateWebSearchState();
-        } else {
-          dom.webSearchInput.blur();
-        }
+        searchWeb(true);
       }
     });
 
-    dom.refreshBtn.addEventListener("click", refreshFeeds);
+    // Stories stop being new once the reader has actually reached the news.
+    new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && UI.markSeen(state.since), { rootMargin: "0px 0px -35% 0px" }).observe($("main"));
 
-    dom.viewStreamBtn.addEventListener("click", () => {
-      state.view = "stream";
-      saveViewPref("stream");
-      updateViewButtons();
-      renderSpotlight();
-      renderContent();
-    });
-
-    dom.viewCategoryBtn.addEventListener("click", () => {
-      state.view = "category";
-      saveViewPref("category");
-      updateViewButtons();
-      renderSpotlight();
-      renderContent();
-    });
-
-    dom.viewSourceBtn.addEventListener("click", () => {
-      state.view = "source";
-      saveViewPref("source");
-      updateViewButtons();
-      renderSpotlight();
-      renderContent();
-    });
-
-    dom.sourceFilter.addEventListener("change", () => {
-      state.selectedSource = dom.sourceFilter.value;
-      renderSpotlight();
-      renderContent();
-    });
-
-    dom.searchInput.addEventListener("input", () => {
-      state.searchQuery = dom.searchInput.value;
-      updateSearchKbd();
-      renderSpotlight();
-      renderContent();
-    });
-
-    dom.searchInput.addEventListener("focus", updateSearchKbd);
-    dom.searchInput.addEventListener("blur", updateSearchKbd);
-
-    document.addEventListener("keydown", (event) => {
-      const target = event.target;
-      const isEditable =
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "SELECT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable);
-
-      if (event.key === "/" && !isEditable && !event.metaKey && !event.ctrlKey && !event.altKey) {
-        event.preventDefault();
-        dom.searchInput.focus();
-        dom.searchInput.select();
-      } else if (event.key === "Escape" && target === dom.searchInput && dom.searchInput.value) {
-        event.preventDefault();
-        state.searchQuery = "";
-        dom.searchInput.value = "";
-        updateSearchKbd();
-        renderSpotlight();
-        renderContent();
-      }
-    });
-
-    FF.onCacheChanged((cache) => {
-      if (!state.isLoading) {
-        applyCache(cache);
-      }
-    });
-
-    const cached = await FF.readCache();
-    if (cached) {
-      applyCache(cached);
-      const isStale = Date.now() - cached.timestamp >= FF.CACHE_TTL_MS;
-      const needsExcerpts = cached.items.length > 0 && cached.items.every((it) => !it.excerpt);
-      if (isStale || needsExcerpts) {
-        refreshFeeds();
-      }
-    } else {
-      refreshFeeds();
-    }
+    UI.bindThemeButton($("theme"));
+    $("refresh").addEventListener("click", () => state.refresh());
+    UI.bindStoryKeys($("find"));
+    UI.connect(state, render);
   }
 
   document.addEventListener("DOMContentLoaded", init);

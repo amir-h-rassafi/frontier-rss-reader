@@ -3,164 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Frontier AI — New Tab</title>
+  <title>Frontier — New Tab</title>
   <link rel="icon" type="image/png" href="icons/icon-32.png">
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="newtab.css">
   <script src="feeds.js" defer></script>
+  <script src="ui.js" defer></script>
+  <script src="terrain.js" defer></script>
   <script src="newtab.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="shell topbar-inner">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 128 128" width="32" height="32">
-            <rect x="0" y="0" width="128" height="128" rx="30" fill="#1a73e8"/>
-            <path d="M32 62A34 34 0 0 1 66 96" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
-            <path d="M32 34A62 62 0 0 1 94 96" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-opacity="0.94"/>
-            <path d="M36 74C38 83 42 87 51 89C42 91 38 95 36 104C34 95 30 91 21 89C30 87 34 83 36 74Z" fill="#fff"/>
-          </svg>
-        </div>
-        <div class="brand-copy">
-          <h1 class="brand-title">Frontier AI</h1>
-          <p class="status-row">
-            <span id="status-dot" class="status-dot" aria-hidden="true"></span>
-            <span id="status-text" class="status-text">Loading feeds…</span>
-          </p>
-        </div>
-      </div>
-
-      <form id="web-search-form" class="web-search-form" role="search">
-        <svg class="web-search-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
-          <path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        <input
-          id="web-search-input"
-          class="web-search-input"
-          type="search"
-          placeholder="Search the web…"
-          aria-label="Search the web using your default search engine"
-          autocomplete="off"
-          spellcheck="false"
-        >
-        <button
-          id="web-search-btn"
-          class="web-search-submit"
-          type="submit"
-          aria-label="Submit web search"
-          title="Search the web (Ctrl/Cmd+Enter for new tab)"
-        >
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
-            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/>
-          </svg>
-        </button>
+  <!-- First screen: a quiet desk. The news starts one scroll below. -->
+  <section id="desk" class="desk" aria-label="Search">
+    <div class="frame desk-bar">
+      <h1 class="wordmark">Frontier</h1>
+      <p class="status"><span id="status" class="quiet" role="status"></span> <button id="refresh" type="button">Refresh</button> <button id="theme" type="button"></button></p>
+    </div>
+    <div class="frame desk-main">
+      <form id="find-form" class="find" role="search">
+        <input id="find" type="search" placeholder="Search the web" aria-label="Search the web, or find a story by title" autocomplete="off" spellcheck="false">
+        <kbd aria-hidden="true">/</kbd>
+        <button class="find-go" type="submit">Search</button>
       </form>
+      <div id="quick" class="quick" hidden></div>
+      <a id="glance" class="glance" href="#news" hidden></a>
+    </div>
+    <div id="horizon" class="horizon"></div>
+  </section>
 
-      <div class="topbar-right">
-        <div class="clock-block" aria-live="off">
-          <span id="clock-time" class="clock-time"></span>
-          <span id="clock-date" class="clock-date"></span>
-        </div>
-
-        <div class="segmented" role="tablist" aria-label="Layout view">
-          <button id="view-stream-btn" class="seg-btn is-active" type="button" role="tab" aria-selected="true">Stream</button>
-          <button id="view-category-btn" class="seg-btn" type="button" role="tab" aria-selected="false">By Category</button>
-          <button id="view-source-btn" class="seg-btn" type="button" role="tab" aria-selected="false">By Source</button>
-        </div>
-
-        <button
-          id="refresh-btn"
-          class="refresh-btn"
-          type="button"
-          aria-label="Refresh feeds"
-          title="Refresh feeds"
-        >
-          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
-            <path
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"
-            />
-          </svg>
-          <span>Refresh</span>
-        </button>
-      </div>
+  <header id="news" class="top">
+    <div class="frame layers">
+      <nav id="tabs" class="tabs" aria-label="Layers"></nav>
+      <select id="range" class="range" aria-label="Time range">
+        <option value="1">Last 24 hours</option>
+        <option value="7">Last 7 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="0">All time</option>
+      </select>
     </div>
   </header>
-
-  <main class="shell main">
-    <section id="trend-strip-section" class="trend-strip-section" aria-label="Topics and cross-lab pulse" hidden>
-      <div class="section-label-row">
-        <span class="section-kicker">
-          <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
-            <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m22 7-8.5 8.5-5-5L2 17M16 7h6v6"/>
-          </svg>
-          Topics &amp; Cross-Lab Pulse
-        </span>
-        <span class="section-sub">Organized by AI theme · local 4-week sparklines · click to focus</span>
+  <main id="main" class="frame"></main>
+  <footer class="frame foot">
+    <div class="split">
+      <p>Sources</p>
+      <div>
+        <div id="sources" class="sources"></div>
+        <p class="foot-note">Everything is sorted on your device. No account, no tracking.</p>
       </div>
-      <div id="trend-strip" class="trend-strip"></div>
-    </section>
-
-    <div id="warning-banner" class="warning-banner" role="status" hidden></div>
-
-    <section id="spotlight-section" class="spotlight-section" aria-label="Cross-source trending spotlight" hidden>
-      <div class="section-label-row">
-        <span class="section-kicker">Cross-source spotlight</span>
-        <span class="section-sub">3 distinct sources converging on today's top themes</span>
-      </div>
-      <div id="spotlight-grid" class="spotlight-grid"></div>
-    </section>
-
-    <section class="filter-bar" aria-label="Search and filter stream">
-      <div class="search-wrap">
-        <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
-          <path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        <input
-          id="search-input"
-          class="search-input"
-          type="search"
-          placeholder="Filter posts, summaries, or categories…"
-          aria-label="Filter post titles, summaries, or categories"
-          autocomplete="off"
-        >
-        <kbd id="search-kbd" class="kbd-hint" aria-hidden="true">/</kbd>
-      </div>
-
-      <div class="select-wrap">
-        <select id="source-filter" class="source-filter" aria-label="Filter by source">
-          <option value="all">All sources (14)</option>
-        </select>
-        <svg class="select-chevron" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
-          <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-
-      <span id="count-text" class="count-text">0 posts</span>
-    </section>
-
-    <div id="active-trend-bar" class="active-trend-bar" role="status" hidden></div>
-
-    <div id="skeleton-list" class="skeleton-list" aria-hidden="true" hidden></div>
-
-    <section id="stream-list" class="stream-list" aria-live="polite"></section>
-
-    <section id="category-groups" class="category-groups" aria-live="polite" hidden></section>
-
-    <section id="source-groups" class="source-groups" aria-live="polite" hidden></section>
-
-    <div id="empty-state" class="empty-state" hidden></div>
-  </main>
-
-  <footer class="shell footer">
-    <span>14 curated AI labs &amp; engineering blogs · 100% local categories &amp; trends · 30m cache</span>
-    <span>Zero dependencies · Zero tracking</span>
+    </div>
   </footer>
 </body>
 </html>

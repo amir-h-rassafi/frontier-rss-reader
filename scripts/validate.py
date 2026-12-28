@@ -15,8 +15,8 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 VERSION_RE = re.compile(r"^\d+(\.\d+){0,3}$")
-HTML_FILES = ("popup.html", "sidepanel.html", "newtab.html")
-JS_FILES = ("feeds.js", "popup.js", "sidepanel.js", "newtab.js")
+HTML_FILES = ("sidepanel.html", "newtab.html")
+JS_FILES = ("feeds.js", "ui.js", "terrain.js", "newtab.js", "panel.js", "background.js")
 
 
 def fail(msg: str) -> None:
@@ -59,8 +59,12 @@ def main() -> None:
         if req_perm not in perms:
             fail(f"Missing {req_perm!r} permission in manifest.json")
 
-    if manifest.get("action", {}).get("default_popup") != "popup.html":
-        fail("action.default_popup must be 'popup.html'")
+    # A popup would stop the toolbar icon from opening the Side Panel.
+    if "default_popup" in manifest.get("action", {}):
+        fail("action.default_popup must not be set")
+
+    if manifest.get("background", {}).get("service_worker") != "background.js":
+        fail("background.service_worker must be 'background.js'")
 
     if manifest.get("chrome_url_overrides", {}).get("newtab") != "newtab.html":
         fail("chrome_url_overrides.newtab must be 'newtab.html'")
@@ -148,6 +152,13 @@ def main() -> None:
         if cat_label not in arch_text:
             fail(f"Category {cat_label!r} missing from docs/ARCHITECTURE.md")
 
+    layer_labels = re.findall(r'\{ id: "\w+", label: "([^"]+)"', feeds_js)
+    if not layer_labels:
+        fail("No layers parsed from LAYERS in feeds.js")
+    for layer_label in layer_labels:
+        if layer_label not in feeds_doc_text:
+            fail(f"Layer {layer_label!r} missing from docs/FEEDS.md")
+
     for url in opml_urls:
         if url not in feeds_doc_text:
             fail(f"Feed URL {url!r} missing from docs/FEEDS.md")
@@ -156,7 +167,7 @@ def main() -> None:
 
     if "```mermaid" not in readme_text:
         fail("README.md must include a Mermaid architecture diagram")
-    for token in ("New Tab", "Side Panel", "popup", "Stream", "By Category", "By Source", "docs/ARCHITECTURE.md", "DESIGN.md"):
+    for token in ("New Tab", "Side Panel", "docs/ARCHITECTURE.md", "DESIGN.md"):
         if token not in readme_text:
             fail(f"README.md is missing expected reference: {token!r}")
 

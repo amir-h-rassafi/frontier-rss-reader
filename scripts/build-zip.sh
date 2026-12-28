@@ -14,15 +14,18 @@ rm -f "$OUT_ZIP"
   zip -r "$OUT_ZIP" \
     manifest.json \
     feeds.js \
-    popup.html \
-    popup.css \
-    popup.js \
-    sidepanel.html \
-    sidepanel.css \
-    sidepanel.js \
+    ui.js \
+    terrain.js \
+    theme.css \
+    fonts/mona-sans.woff2 \
+    fonts/OFL.txt \
     newtab.html \
     newtab.css \
     newtab.js \
+    panel.css \
+    panel.js \
+    background.js \
+    sidepanel.html \
     icons/icon-16.png \
     icons/icon-32.png \
     icons/icon-48.png \

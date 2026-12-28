@@ -3,111 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Frontier AI — Side Panel</title>
-  <link rel="stylesheet" href="sidepanel.css">
+  <title>Frontier — Side Panel</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="panel.css">
   <script src="feeds.js" defer></script>
-  <script src="sidepanel.js" defer></script>
+  <script src="ui.js" defer></script>
+  <script src="panel.js" defer></script>
 </head>
 <body>
-  <header class="header">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 128 128" width="26" height="26">
-          <rect x="0" y="0" width="128" height="128" rx="30" fill="#1a73e8"/>
-          <path d="M32 62A34 34 0 0 1 66 96" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
-          <path d="M32 34A62 62 0 0 1 94 96" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-opacity="0.94"/>
-          <path d="M36 74C38 83 42 87 51 89C42 91 38 95 36 104C34 95 30 91 21 89C30 87 34 83 36 74Z" fill="#fff"/>
-        </svg>
-      </div>
-      <div class="header-text">
-        <h1 class="title">Frontier AI</h1>
-        <p class="status-row">
-          <span id="status-dot" class="status-dot" aria-hidden="true"></span>
-          <span id="status-text" class="status-text">Loading feeds…</span>
-        </p>
-      </div>
+  <header class="panel-top">
+    <div class="panel-bar">
+      <h1 class="wordmark">Frontier</h1>
+      <a class="quiet" href="newtab.html" target="_blank" rel="noopener noreferrer">Full page</a>
+      <button id="refresh" class="quiet" type="button" title="Refresh all sources"></button>
+      <button id="theme" class="quiet" type="button"></button>
     </div>
-
-    <div class="header-actions">
-      <a
-        class="icon-btn"
-        href="newtab.html"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Open full page reader"
-        title="Open full page reader"
-      >
-        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
-          <path
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"
-          />
-        </svg>
-      </a>
-      <button
-        id="refresh-btn"
-        class="icon-btn refresh-btn"
-        type="button"
-        aria-label="Refresh feeds"
-        title="Refresh feeds"
-      >
-        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
-          <path
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"
-          />
-        </svg>
-      </button>
+    <div class="find">
+      <input id="find" type="search" placeholder="Find a title or source" aria-label="Find a title or source" autocomplete="off" spellcheck="false">
+      <kbd aria-hidden="true">/</kbd>
     </div>
   </header>
-
-  <section class="controls" aria-label="Filter feeds">
-    <div class="search-wrap">
-      <svg class="search-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-        <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
-        <path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-      <input
-        id="search-input"
-        class="control search-input"
-        type="search"
-        placeholder="Search titles…"
-        aria-label="Search post titles"
-        autocomplete="off"
-      >
-      <kbd id="search-kbd" class="kbd-hint" aria-hidden="true">/</kbd>
-    </div>
-    <div class="select-wrap">
-      <select id="source-filter" class="control source-filter" aria-label="Filter by source">
-        <option value="all">All sources</option>
-      </select>
-      <svg class="select-chevron" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
-        <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </div>
-  </section>
-
-  <nav id="category-bar" class="category-bar" aria-label="Filter by category" hidden></nav>
-
-  <div id="warning-banner" class="warning-banner" role="status" hidden></div>
-
-  <main class="feed-container">
-    <ul id="skeleton-list" class="skeleton-list" aria-hidden="true" hidden></ul>
-    <ul id="feed-list" class="feed-list" aria-live="polite"></ul>
-    <div id="empty-state" class="empty-state" hidden></div>
-  </main>
-
-  <footer class="footer">
-    <span id="count-text" class="count-text">0 posts</span>
-    <span class="cache-hint">Side Panel · 30m cache</span>
-  </footer>
+  <dl id="metrics" class="metrics" hidden></dl>
+  <main id="main"></main>
 </body>
 </html>

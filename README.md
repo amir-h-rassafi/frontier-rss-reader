@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="store-assets/promo-marquee-1400x560.png" alt="Frontier AI Feed Reader" width="100%">
-</p>
-
 <h1 align="center">Frontier AI Feed Reader</h1>
 
 <p align="center">
@@ -14,24 +10,22 @@
 
 ## Goal
 
-Keep up with **14** high-signal AI research labs and engineering blogs organized into **9 human-readable AI categories** (*Major Releases & Labs, Agent Harnesses, Robotics, Self-Improvement & RL, LLM Knowledge, Inference & Systems, Evals & Safety, Multimodal & Vision, Essays & Notes*) with local cross-lab trend correlation across a **New Tab dashboard (Web Search via Chrome's default search engine + `Stream`, `By Category`, `By Source`)**, **Chrome Side Panel**, and **toolbar popup** — styled in Chrome Refresh 2023 / Material Design 3 with zero dependencies, zero accounts, and zero tracking.
+See what changed at the AI frontier, and find it by title. **17** labs, newsrooms and engineering blogs are sorted on your device into seven layers (Models, Features, Funding & Companies, Research, Infrastructure, Safety & Policy, Perspectives), each with topic filters, across a **New Tab** page (boxes first, full listing below) and a **Side Panel** opened from the toolbar icon. Zero dependencies, accounts or tracking.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    F["14 Frontier AI Feeds (RSS 2.0 & Atom)"]
+    F["17 Frontier AI Feeds (RSS 2.0 & Atom)"]
     N["Concurrent Fetch (Promise.allSettled, 10s)"]
-    P["Shared feeds.js (DOMParser, Sanitizer, 9-Category & Trend Engine)"]
+    P["Shared feeds.js (DOMParser, Sanitizer, Layers, Topics, Lead Story)"]
     C["chrome.storage.local (30m TTL, onChanged Sync)"]
-    NT["New Tab (Web Search · Stream · By Category · By Source)"]
-    SP["Chrome Side Panel (Category Chips + Stream)"]
-    PP["Toolbar Popup (Category Chips + Launchers)"]
+    NT["New Tab (Briefing · Layers · Find)"]
+    SP["Chrome Side Panel (Titles by Layer)"]
 
     F --> N --> P --> C
     C --> NT
     C --> SP
-    C --> PP
     N -.->|per-feed warning| NT
 ```
 
@@ -39,9 +33,9 @@ For module breakdown, classifier weights, and storage schema, see [docs/ARCHITEC
 
 ## Preview
 
-| New Tab: By Category & Stream (Dark & Light) | Side Panel, Popup & 9-Category Breakdown |
+| Light | Dark |
 | :---: | :---: |
-| <img src="store-assets/screenshot-1-showcase.png" alt="New Tab By Category dark and Stream light showcase" width="100%"> | <img src="store-assets/screenshot-2-filtering.png" alt="Side Panel, Popup, and 9-category feature breakdown" width="100%"> |
+| <img src="docs/new-tab-light.png" alt="New Tab briefing, light" width="100%"> | <img src="docs/new-tab-dark.png" alt="New Tab briefing, dark" width="100%"> |
 
 ## Quick Install
 
@@ -54,10 +48,10 @@ For module breakdown, classifier weights, and storage schema, see [docs/ARCHITEC
 | Directory / File | What's inside |
 | :--- | :--- |
 | [`docs/`](docs/) | Architecture, feed & category guide, Chrome Web Store listing copy, and release guide |
-| [`DESIGN.md`](DESIGN.md) | Chrome Refresh 2023 / Material Design 3 tokens and UI rules |
+| [`DESIGN.md`](DESIGN.md) | Color, type and hierarchy rules and UI rules |
 | [`store-assets/`](store-assets/) | Screenshots, small/marquee promo tiles (`RGB`), and studio backdrop textures |
 | [`icons/`](icons/) | Master SVG mark and `16`–`128px` extension icons (`RGBA`) |
 | [`scripts/`](scripts/) | Validation, packaging, asset rendering, feed health check, and release automation |
 | [`.github/workflows/`](.github/workflows/) | CI validation, per-version release pipeline, and weekly feed monitor |
-| [`frontier-ai.opml`](frontier-ai.opml) | OPML 2.0 export of all 14 feeds for any RSS reader |
+| [`frontier-ai.opml`](frontier-ai.opml) | OPML 2.0 export of all 17 feeds for any RSS reader |
 | [`PRIVACY.md`](PRIVACY.md) | Zero-data-collection privacy policy ([MIT License](LICENSE)) |
