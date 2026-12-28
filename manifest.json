@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Frontier AI Feed Reader",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "AI news by layer: models, features, funding, research, infrastructure and policy. New Tab and Side Panel.",
   "author": "Amir H. Rassafi",
   "homepage_url": "https://github.com/amir-h-rassafi/frontier-rss-reader",
